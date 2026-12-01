@@ -76,7 +76,7 @@ EXPERIMENTS = {e.name: e for e in (
     Experiment("W", "+ class-weighted cross-entropy (n_c^-0.5)", resolution=1024, flip_swap=False, run="runs/exp9_W",
                selection=(1, 0.25), log="Exp 9"),
     Experiment("F8F", "F8 + label-swapping flip, without class weights", resolution=1024, class_weights=None,
-               log="2026-12-01, not trained yet"),
+               run="runs/exp12_F8F", selection=(4, 0.35), log="Exp 12"),
     Experiment("WF", "+ label-swapping horizontal flip", resolution=1024, run="runs/exp9_WF", selection=(4, 0.35),
                log="Exp 9"),
     Experiment("R", "input 1024 -> 1280 px (main model)", seeds=(0, 1, 2), run="runs/exp10_R", selection=(2, 0.35),

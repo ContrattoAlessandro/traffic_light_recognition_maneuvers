@@ -115,7 +115,7 @@ All rows are single-seed (seed 0; M is the original, unseeded run). OpenLane-V2 
 | F7 | factorized head, partial labels: DTLD + ATLAS + OpenLane-V2 | 3 / 0.25 | 0.921 / 0.927 | 0.898 / 0.908 | 0.950 | 0.092 / 0.094 | 0.095 / 0.098 | 0.032 | 0.730 | 0.755 | 22 |
 | F8 | + BDD100K train | 3 / 0.45 | 0.934 / 0.941 | 0.902 / 0.909 | 0.951 | 0.101 / 0.103 | 0.148 / 0.148 | 0.034 | 0.727 | 0.806 | 22 |
 | W | + class-weighted cross-entropy (n_c^-0.5) | 1 / 0.25 | 0.912 / 0.921 | 0.924 / 0.927 | 0.951 | 0.139 / 0.141 | 0.097 / 0.097 | 0.031 | 0.736 | 0.809 | 22 |
-| F8F | F8 + label-swapping flip, without class weights | not trained yet | | | | | | | | | |
+| F8F | F8 + label-swapping flip, without class weights | 4 / 0.35 | 0.924 / 0.932 | 0.906 / 0.918 | 0.953 | 0.112 / 0.113 | 0.101 / 0.102 | 0.030 | 0.760 | 0.807 | 22 |
 | WF | + label-swapping horizontal flip | 4 / 0.35 | 0.923 / 0.931 | 0.906 / 0.920 | 0.952 | 0.118 / 0.120 | 0.067 / 0.068 | 0.035 | 0.767 | 0.811 | 22 |
 | **R** | input 1024 -> 1280 px (main model) | 2 / 0.35 | 0.927 / 0.937 | 0.913 / 0.918 | 0.955 | 0.090 / 0.091 | 0.105 / 0.106 | 0.031 | 0.812 | 0.805 | 29.5 |
 | S | input 1280 -> 1536 px (not chosen: twice the latency) | 2 / 0.35 | 0.926 / 0.934 | 0.933 / 0.936 | 0.963 | 0.105 / 0.107 | 0.082 / 0.082 | 0.028 | 0.815 | 0.827 | 54 |
@@ -127,9 +127,9 @@ Each step minus the model it changes, paired on the same frames / lights, with c
 | F7 − M | head, sources, epochs | +0.001 [-0.011, +0.014] | +0.001 [-0.011, +0.013] | -0.023 [-0.044, -0.002] | -0.012 [-0.031, +0.007] | -0.001 [-0.006, +0.004] | -0.045 [-0.086, -0.014] | -0.008 [-0.034, +0.018] | – |
 | F8 − F7 | sources | +0.012 [-0.003, +0.025] | +0.013 [+0.003, +0.024] | +0.004 [-0.031, +0.030] | +0.002 [-0.034, +0.027] | +0.001 [-0.002, +0.004] | +0.009 [-0.015, +0.037] | +0.053 [-0.005, +0.144] | -0.004 [-0.020, +0.013] |
 | W − F8 | class_weights | -0.022 [-0.036, -0.011] | -0.019 [-0.033, -0.009] | +0.022 [-0.008, +0.060] | +0.018 [-0.011, +0.056] | +0.000 [-0.003, +0.003] | +0.038 [+0.009, +0.073] | -0.051 [-0.157, +0.022] | +0.009 [-0.005, +0.024] |
-| F8F − F8 | flip_swap | not evaluated yet | | | | | | | |
+| F8F − F8 | flip_swap | -0.010 [-0.018, -0.003] | -0.008 [-0.015, -0.002] | +0.003 [-0.029, +0.039] | +0.008 [-0.024, +0.045] | +0.002 [-0.001, +0.006] | +0.011 [-0.009, +0.034] | -0.047 [-0.143, +0.039] | +0.032 [+0.017, +0.049] |
 | WF − W | flip_swap | +0.011 [+0.001, +0.022] | +0.010 [+0.001, +0.021] | -0.018 [-0.040, +0.006] | -0.008 [-0.027, +0.015] | +0.001 [-0.003, +0.005] | -0.020 [-0.046, +0.002] | -0.030 [-0.074, +0.002] | +0.038 [+0.020, +0.059] |
-| WF − F8F | class_weights | not evaluated yet | | | | | | | |
+| WF − F8F | class_weights | -0.001 [-0.011, +0.008] | -0.001 [-0.010, +0.007] | -0.000 [-0.016, +0.018] | +0.002 [-0.013, +0.020] | -0.001 [-0.004, +0.002] | +0.007 [-0.017, +0.033] | -0.034 [-0.087, +0.005] | +0.016 [-0.000, +0.032] |
 | R − WF | resolution | +0.004 [-0.006, +0.017] | +0.005 [-0.004, +0.017] | +0.008 [-0.020, +0.029] | -0.002 [-0.027, +0.015] | +0.004 [-0.000, +0.008] | -0.028 [-0.059, -0.003] | +0.038 [-0.006, +0.104] | +0.049 [+0.033, +0.066] |
 | S − R | resolution | -0.001 [-0.009, +0.006] | -0.003 [-0.011, +0.004] | +0.019 [+0.009, +0.032] | +0.018 [+0.008, +0.029] | +0.007 [+0.003, +0.011] | +0.015 [-0.004, +0.036] | -0.023 [-0.061, +0.005] | +0.010 [-0.002, +0.022] |
 
@@ -137,6 +137,12 @@ At the same resolution, F7 matches M on A val and on DTLD (route labels) and low
 lower on B val camera-only TSS (−0.023, CI to −0.002): the factorized head pays off mostly through the data it lets in
 (F8, +5 points of OOD AP) and the later steps. BDD100K adds 5 points of OOD AP; B val False-Go goes up (+0.053, CI includes 0). The class weights cost A val TSS and
 raise A val False-Go; the label-swapping flip gives back A val TSS and adds the largest pictogram gain at 1024 px.
+In the other order (F8 → F8F → WF), the flip alone carries the pictogram gain (+0.032; right arrows +0.151), and the
+class weights added on top of it leave every maneuver cell unchanged (ΔTSS within ±0.002). Their DTLD pictogram gain
+(+0.016) and B val False-Go drop (−0.034) both have CIs that reach 0, so the pre-registered reading of Exp 12 is
+mixed. Outside the maneuver cells the weights are what keeps the rare yellow class out of domain: without them, F8F
+recalls 0.21 of LISA night yellows against 0.75 for WF (BDD100K val 0.31 against 0.43), and ATLAS pictogram macro
+recall rises by 0.025 with them.
 Going to 1280 px adds about as much pictogram recall again and lowers A val False-Go; 1536 px helps B val and DTLD
 test at almost twice the latency. Single seed: the CIs cover test frames, not training runs.
 

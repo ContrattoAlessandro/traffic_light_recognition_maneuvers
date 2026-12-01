@@ -33,8 +33,8 @@ Recipe ablation (`ablation_recipe/`, single seed, re-scored from the existing de
 | `W_vs_F8.json` | W, + class weights (`runs/exp9_W`, epoch 1, threshold 0.25) | F8 |
 | `WF_vs_W.json` | WF, + label-swapping flip (`runs/exp9_WF`, epoch 4, threshold 0.35) | W |
 | `F7_vs_M.json` | F7 (`scripts/evaluate_moves.py --reference`; the cells of the publication protocol, DTLD under the route labels) | M |
-| `F8F_vs_F8.json` | F8F, + label-swapping flip without class weights (`runs/F8F`, to be trained) | F8 |
-| `WF_vs_F8F.json` | WF | F8F (to be trained) |
+| `F8F_vs_F8.json` | F8F, + label-swapping flip without class weights (`runs/exp12_F8F`, Exp 12) | F8 |
+| `WF_vs_F8F.json` | WF | F8F |
 
 `reproduced/` receives the results of runs retrained with `scripts/reproduce.py`, so that they never overwrite the
 published files.
