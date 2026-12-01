@@ -30,6 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "deploy"))
 import reference_infer as ref  # noqa: E402
+
 from dtsu import evaluation, factorized, rules  # noqa: E402
 from dtsu.model import MEAN, NMS_IOU, STD, load_model  # noqa: E402
 

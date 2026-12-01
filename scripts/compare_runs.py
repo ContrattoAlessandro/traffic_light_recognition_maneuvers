@@ -21,7 +21,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from dtsu import evaluation, moves_evaluation as me  # noqa: E402
+from dtsu import evaluation  # noqa: E402
+from dtsu import moves_evaluation as me
 
 
 def runs_of(results, caches, kind):

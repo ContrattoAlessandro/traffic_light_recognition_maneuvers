@@ -21,7 +21,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .rules import LAMP_COLORS as COLORS, PICTOGRAMS as PICTOS, UNKNOWN, class_name, parse
+from .rules import LAMP_COLORS as COLORS
+from .rules import PICTOGRAMS as PICTOS
+from .rules import UNKNOWN, class_name, parse
 
 HEADS = {"picto": len(PICTOS), "color": len(COLORS), "junction": 1}
 IGNORE = -1  # attribute not labelled by the source dataset -> no loss
