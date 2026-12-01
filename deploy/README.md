@@ -3,7 +3,7 @@
 This package holds the traffic-light model R as ONNX, the exact pre- and post-processing it needs, and test data to
 check an integration against. It is built by `scripts/export_onnx.py` in the
 [repository](https://github.com/ContrattoAlessandro/traffic_light_recognition_maneuvers). The ROS 2 node and the
-Autoware wiring are not part of it: they are in `deploy/autoware/` of the repository (section 5).
+Autoware wiring are not part of it (section 5).
 
 ## 1. What R does
 
@@ -88,8 +88,9 @@ R is stateless: every frame is decoded on its own. Any temporal smoothing is par
 
 ## 5. What this package does not do (the Autoware side)
 
-All of this is done by the ROS 2 node in `deploy/autoware/` of the repository (package `tl_maneuver_perception`,
-first written for F8), with its install scripts, its README and the test protocol `KPI.md`.
+The ROS 2 node that runs R inside Autoware is not part of this repository. The closed-loop benchmark of the thesis
+(chapter 6) used the node `autoware_traffic_light_relevance_classifier` on the test machine; this section lists what
+any such node has to provide.
 
 - **The ROS 2 node.** It subscribes to the traffic-light camera
   (`/sensing/camera/traffic_light/image_raw` in the AWSIM sample setup) and runs sections 4.1-4.4. It then publishes
@@ -106,8 +107,10 @@ first written for F8), with its install scripts, its README and the test protoco
 - **Native recognition.** Switch off Autoware's map-based traffic-light pipeline so only this node publishes on
   the topic.
 
-`autoware_awsim_integration_guide.md` describes the same architecture; its node design, its options and its four
-phases are superseded by `deploy/autoware/README.md` and `deploy/autoware/KPI.md`.
+- **Shared lanterns.** Several regulatory elements can share one lantern (for example a straight lane and a
+  right-turn lane). Autoware's planner keeps one module per lane and may reuse the module of another regulatory
+  element that shares the lantern, so a camera-only source must publish the state on every regulatory element that
+  shares the lantern ahead, not only on the one of the planned lane (thesis, chapter 6).
 
 ## 6. Facts to keep in mind
 

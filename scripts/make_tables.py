@@ -2,12 +2,15 @@
 
   python scripts/make_tables.py                      # main results of R
   python scripts/make_tables.py --resolution         # resolution ablation
-  python scripts/make_tables.py --recipe             # recipe ablation F7 -> F8 -> W -> WF -> R -> S
+  python scripts/make_tables.py --recipe             # recipe ablation M -> F7 -> F8 -> W -> WF -> R, F8F, S
 """
 import argparse
 import json
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from dtsu.experiments import EXPERIMENTS, LATENCY_MS, RESULTS, STEPS  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results")
 MANEUVER_ROWS = (("A_val", "OpenLane-V2 A val, US rule + lane-topology prior"), ("A_val_camera_only", "OpenLane-V2 A val, US rule, camera only"),
@@ -18,7 +21,7 @@ DETECTION = (("atlas_test", "ATLAS test"), ("lisa_day", "LISA test, day"), ("lis
              ("bdd_day", "BDD100K val, day"), ("bdd_night", "BDD100K val, night"), ("bdd_horizontal", "BDD100K val, horizontal lights"),
              ("vzc_all", "VZC-TLD"), ("vzc_horizontal", "VZC-TLD, horizontal lights"))
 TRAINED_ON = {"atlas_test", "bdd_day", "bdd_night", "bdd_horizontal"}
-OOD_AP = ("lisa_day", "lisa_night", "s2tld_720p", "s2tld_1080p", "vzc_all")  # in no training set of F7 ... S
+OOD_AP = ("lisa_day", "lisa_night", "s2tld_720p", "s2tld_1080p", "vzc_all")  # in no training set of M ... S
 
 
 def load(name):
@@ -67,8 +70,9 @@ def main_tables(r):
 def resolution_table():
     runs = {1024: load("ablation_resolution/1024.json"), 1280: load("R.json"), 1536: load("ablation_resolution/1536.json")}
     pairs = {1024: load("ablation_resolution/R_vs_1024.json"), 1536: load("ablation_resolution/R_vs_1536.json")}
-    latency = {1024: 22, 1280: 29.5, 1536: 54}
-    print("| Input | Selected epoch / threshold | TSS A val | TSS B val | TSS DTLD test | False-Go A / B / DTLD | DTLD pictogram macro | ... under 20 px | Latency (ms) |")
+    latency = LATENCY_MS
+    print("| Input | Selected epoch / threshold | TSS A val | TSS B val | TSS DTLD test | False-Go A / B / DTLD | DTLD pictogram macro | "
+          "... under 20 px | Latency (ms) |")
     print("|---|---|---|---|---|---|---|---|---|")
     for res, r in runs.items():
         m = r["maneuver_metrics"]["a"]
@@ -86,56 +90,78 @@ def resolution_table():
               f"{pm['d']:+.3f} [{pm['d_ci95'][0]:+.3f}, {pm['d_ci95'][1]:+.3f}] |")
 
 
+def model_row(name):
+    """Metrics of one model of the ablation table (``dtsu.experiments.RESULTS``), or None if not evaluated yet."""
+    file, side = RESULTS[name]
+    if not os.path.exists(os.path.join(ROOT, file)):
+        return None
+    r = load(file)
+    if EXPERIMENTS[name].head == "moves":  # scripts/evaluate_moves.py: one model, DTLD under the route labels
+        m = r["maneuver_metrics"]
+        det = r.get("detection")
+        return {"sel": r["selection"], "m": m, "dtld": None, "picto": None,
+                "ood": sum(det[k]["a_AP"] for k in OOD_AP) / len(OOD_AP) if det else None}
+    m = r["maneuver_metrics"][side]
+    return {"sel": r["selection"] if side == "a" else r["reference_selection"], "m": m, "dtld": m["DTLD_test"],
+            "picto": r["attributes"]["DTLD_test"]["picto_macro"][side],
+            "ood": sum(r["detection"][k][f"{side}_AP"] for k in OOD_AP) / len(OOD_AP) if "detection" in r else None}
+
+
 def recipe_table():
-    """F7 -> F8 -> W -> WF -> R -> S: one change per step, each step paired against the previous one."""
-    # (name, change, file, side of that file that holds this model, file pairing it with the previous step, sign)
-    steps = (("F7", "DTLD + ATLAS + OpenLane-V2, 1024 px, plain cross-entropy", "ablation_recipe/F8_vs_F7.json", "b", None, 1),
-             ("F8", "+ BDD100K train", "ablation_recipe/F8_vs_F7.json", "a", "ablation_recipe/F8_vs_F7.json", 1),
-             ("W", "+ pictogram / color cross-entropy weighted by n_c^-0.5", "ablation_recipe/W_vs_F8.json", "a", "ablation_recipe/W_vs_F8.json", 1),
-             ("WF", "+ horizontal flip that swaps left / right arrow labels", "ablation_resolution/1024.json", "a", "ablation_recipe/WF_vs_W.json", 1),
-             ("R", "input 1024 → 1280 px", "R.json", "a", "ablation_resolution/R_vs_1024.json", 1),
-             ("S", "input 1280 → 1536 px", "ablation_resolution/1536.json", "a", "ablation_resolution/R_vs_1536.json", -1))
-    latency = {"R": 29.5, "S": 54}  # ms; F7 to WF are the same network at 1024 px (22 ms)
+    """M -> F7 -> F8 -> W -> WF -> R, plus F8F (the flip without class weights) and S (1536 px): each step pairs a
+    model with the one it changes (``dtsu.experiments.STEPS``)."""
+    order = ("M", "F7", "F8", "W", "F8F", "WF", "R", "S")
     cm = lambda m, k, x: f"{f(m[k + '_camera_only'][x])} / {f(m[k][x])}"  # noqa: E731  camera only / + lane-topology prior
-    print("All rows are single-seed (seed 0). OpenLane-V2 cells: camera only / with the lane-topology prior. "
-          f"OOD AP: mean center AP over {', '.join(OOD_AP)}, out of domain for every row.\n")
-    print("| Model | Change from the previous row | Epoch / thr. | TSS A val | TSS B val | TSS DTLD test | False-Go A val | False-Go B val | "
+    print("All rows are single-seed (seed 0; M is the original, unseeded run). OpenLane-V2 cells: camera only / with the "
+          f"lane-topology prior. OOD AP: mean center AP over {', '.join(OOD_AP)}, out of domain for every row. "
+          "M is scored on DTLD under the route labels, the others with the junction rule (their difference is in the "
+          "F7 − M row below).\n")
+    print("| Model | Change | Epoch / thr. | TSS A val | TSS B val | TSS DTLD test | False-Go A val | False-Go B val | "
           "False-Go DTLD | DTLD pictogram macro | OOD AP | Latency (ms) |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|")
-    for name, change, file, side, _, _ in steps:
-        r = load(file)
-        m = r["maneuver_metrics"][side]
-        sel = r["selection"] if side == "a" else r["reference_selection"]
-        ood = sum(r["detection"][k][f"{side}_AP"] for k in OOD_AP) / len(OOD_AP)
-        picto = r["attributes"]["DTLD_test"]["picto_macro"][side]
-        print(f"| {'**R**' if name == 'R' else name} | {change} | {sel['epoch']} / {sel['threshold']} | {cm(m, 'A_val', 'tss')} | "
-              f"{cm(m, 'B_val', 'tss')} | {f(m['DTLD_test']['tss'])} | {cm(m, 'A_val', 'false_go')} | {cm(m, 'B_val', 'false_go')} | "
-              f"{f(m['DTLD_test']['false_go'])} | {f(picto)} | {f(ood)} | {latency.get(name, 22)} |")
-    print("\nEach step minus the previous one, paired on the same frames / lights, with cluster-bootstrap 95% CIs "
+    for name in order:
+        e, row = EXPERIMENTS[name], model_row(name)
+        label = "**R**" if name == "R" else name
+        if row is None:
+            print(f"| {label} | {e.description} | not trained yet | | | | | | | | | |")
+            continue
+        m, d = row["m"], row["dtld"]
+        print(f"| {label} | {e.description} | {row['sel']['epoch']} / {row['sel']['threshold']} | {cm(m, 'A_val', 'tss')} | "
+              f"{cm(m, 'B_val', 'tss')} | {f(d and d['tss'])} | {cm(m, 'A_val', 'false_go')} | {cm(m, 'B_val', 'false_go')} | "
+              f"{f(d and d['false_go'])} | {f(row['picto'])} | {f(row['ood'])} | {LATENCY_MS[e.resolution]} |")
+    print("\nEach step minus the model it changes, paired on the same frames / lights, with cluster-bootstrap 95% CIs "
           "(descriptive, not tests; single seed):\n")
-    print("| Step | ΔTSS A val, camera only | ΔTSS A val, + topology | ΔTSS B val, camera only | ΔTSS B val, + topology | ΔTSS DTLD test | "
-          "ΔFalse-Go A val, camera only | ΔFalse-Go B val, camera only | ΔPictogram macro (DTLD) |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("| Step | Changes | ΔTSS A val, camera only | ΔTSS A val, + topology | ΔTSS B val, camera only | ΔTSS B val, + topology | "
+          "ΔTSS DTLD test | ΔFalse-Go A val, camera only | ΔFalse-Go B val, camera only | ΔPictogram macro (DTLD) |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
 
     def ci(x, k, s):
+        if x is None:
+            return "–"
         lo, hi = sorted((s * x[k + "_ci95"][0], s * x[k + "_ci95"][1]))
         return f"{s * x[k]:+.3f} [{lo:+.3f}, {hi:+.3f}]"
 
-    prev = steps[0][0]
-    for name, _, _, _, pair, s in steps[1:]:
-        p = load(pair)
-        mv, at = p["maneuvers"], p["attributes"]["DTLD_test"]
-        print(f"| {name} − {prev} | {ci(mv['A_val_camera_only'], 'd_tss', s)} | {ci(mv['A_val'], 'd_tss', s)} | "
-              f"{ci(mv['B_val_camera_only'], 'd_tss', s)} | {ci(mv['B_val'], 'd_tss', s)} | {ci(mv['DTLD_test'], 'd_tss', s)} | "
-              f"{ci(mv['A_val_camera_only'], 'd_false_go', s)} | {ci(mv['B_val_camera_only'], 'd_false_go', s)} | {ci(at['picto_macro'], 'd', s)} |")
-        prev = name
+    for st in STEPS:
+        head = f"| {st.new} − {st.old} | {', '.join(st.changes)} |"
+        if not os.path.exists(os.path.join(ROOT, st.file)):
+            print(head + " not evaluated yet | | | | | | | |")
+            continue
+        p, s = load(st.file), 1 if st.new_side == "a" else -1
+        if "paired" in p:  # scripts/evaluate_moves.py with a factorized reference ("a"); DTLD under the route labels
+            mv, dtld, picto = p["paired"], p["paired"]["DTLD_route_test_common"], None
+        else:
+            mv, picto = p["maneuvers"], p["attributes"]["DTLD_test"]["picto_macro"]
+            dtld = mv["DTLD_test"]
+        print(f"{head} {ci(mv['A_val_camera_only'], 'd_tss', s)} | {ci(mv['A_val'], 'd_tss', s)} | "
+              f"{ci(mv['B_val_camera_only'], 'd_tss', s)} | {ci(mv['B_val'], 'd_tss', s)} | {ci(dtld, 'd_tss', s)} | "
+              f"{ci(mv['A_val_camera_only'], 'd_false_go', s)} | {ci(mv['B_val_camera_only'], 'd_false_go', s)} | {ci(picto, 'd', s)} |")
 
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--resolution", action="store_true")
-    ap.add_argument("--recipe", action="store_true", help="F7 -> F8 -> W -> WF -> R -> S ablation")
+    ap.add_argument("--recipe", action="store_true", help="the recipe ablation (dtsu.experiments)")
     args = ap.parse_args()
     if args.recipe:
         recipe_table()

@@ -15,7 +15,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from dtsu import evaluation, moves_evaluation as me  # noqa: E402
+from dtsu import evaluation  # noqa: E402
+from dtsu import moves_evaluation as me
 
 
 def given_selection(path, epoch, threshold):
@@ -37,6 +38,8 @@ def main():
     ap.add_argument("--reference", help="a factorized run (R) to pair with M on the publication cells")
     ap.add_argument("--reference-cache")
     ap.add_argument("--reference-selection", help="the reference's result file (default: select it on the tune splits)")
+    ap.add_argument("--reference-epoch", type=int)
+    ap.add_argument("--reference-threshold", type=float)
     ap.add_argument("--no-detection", action="store_true", help="skip the detection cells (the longest part)")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--device", default="cuda")
@@ -51,7 +54,7 @@ def main():
     if args.reference:
         ref = evaluation.Run("a", args.reference, args.reference_cache, args.workers)
         sets, dtld_tune, dtld_test = evaluation.evaluation_sets()
-        rsel = given_selection(args.reference_selection, None, None) or evaluation.select(ref, sets, dtld_tune)
+        rsel = given_selection(args.reference_selection, args.reference_epoch, args.reference_threshold) or evaluation.select(ref, sets, dtld_tune)
         a, b, clusters = me.paired_cells(run, sel, ref, rsel, ol, dt, route_all, dtld_test)
         out.update(reference=args.reference, reference_selection=rsel, paired=me.compare(a, b, clusters),
                    paired_metrics={"a": {k: v[3] for k, v in a.items()}, "b": {k: v[3] for k, v in b.items()}})

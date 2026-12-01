@@ -24,7 +24,8 @@ import torch
 from PIL import Image
 from torchvision.ops import box_convert, nms
 
-from . import COLORS as DIRECTION_COLORS, DIRECTIONS, PASS, color_to_pass, sources
+from . import COLORS as DIRECTION_COLORS
+from . import DIRECTIONS, PASS, color_to_pass, sources
 from .metrics import evaluate
 from .model import NMS_IOU, box_detections, frame_detections, load_model, run_args, saved_epochs
 from .rules import LAMP_COLORS, PICTOGRAMS, apply_topology, junction_rule, us_rule
@@ -302,7 +303,8 @@ def attribute_cell(name, rows):
     if name in PICTO_MACRO_OOD:
         cell["picto_macro"] = rate(rows, "picto_macro", PICTO_MACRO_OOD[name])
     if name in ("DTLD_test", "ATLAS_test", "LISA_test"):
-        cell["picto_recall"] = {c: rate(rows, "recall_" + c) for c in PICTO_MACRO + ("arrow_straight_left", "arrow_straight_right") if (rows["gt_p"] == c).any()}
+        classes = PICTO_MACRO + ("arrow_straight_left", "arrow_straight_right")
+        cell["picto_recall"] = {c: rate(rows, "recall_" + c) for c in classes if (rows["gt_p"] == c).any()}
         cell["false_arrow_on_circles"] = rate(rows, "false_arrow_on_circles")
     if name in ("A_val", "B_val"):
         cell["hand_labelled_lights"] = int((rows["gt_p"] != "").sum())

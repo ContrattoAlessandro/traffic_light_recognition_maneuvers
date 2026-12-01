@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dtsu"
+version = "1.0.0"
+description = "Maneuver-level traffic signal understanding with a factorized, partially supervised traffic light detector"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Alessandro Contratto" }]
+requires-python = ">=3.12"
+# Exact versions used for every reported result: requirements.txt (install PyTorch from its CUDA index first).
+dependencies = [
+    "torch>=2.14",
+    "torchvision>=0.29",
+    "rfdetr==1.11.2",
+    "pytorch-lightning>=2.6",
+    "numpy>=2.5",
+    "pillow>=12",
+    "opencv-python-headless>=5",
+    "PyYAML>=6",
+]
+
+[project.optional-dependencies]
+onnx = ["onnx>=1.23", "onnxruntime>=1.32"]
+dev = ["pytest>=9", "ruff>=0.15"]
+
+[project.urls]
+Repository = "https://github.com/ContrattoAlessandro/traffic_light_recognition_maneuvers"
+
+[tool.setuptools]
+packages = ["dtsu"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 160
+target-version = "py312"
+extend-exclude = ["Thesis", "runs", "data", "datasets"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E731", "E741"]

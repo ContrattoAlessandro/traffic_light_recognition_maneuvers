@@ -10,6 +10,7 @@ from torchvision.ops import nms as tv_nms
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "deploy"))
 import reference_infer as ref  # noqa: E402
+
 from dtsu import rules  # noqa: E402
 
 

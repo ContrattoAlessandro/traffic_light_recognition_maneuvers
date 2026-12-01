@@ -18,7 +18,7 @@ import numpy as np
 import torch
 
 from . import labels_dtld, sources
-from .evaluation import (THRESHOLDS, compare_detection, frame_stats, junction_lights, kept, openlane_set, to_arrays)
+from .evaluation import THRESHOLDS, compare_detection, frame_stats, junction_lights, kept, openlane_set, to_arrays
 from .metrics import evaluate
 from .model import run_args, saved_epochs
 from .moves import box_detections, class_names, frame_colors, frame_detections, load_model

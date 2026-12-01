@@ -2076,3 +2076,62 @@ R's `model_config.json` has the keys it reads.
   per approach. Dropped: the closed-loop oracle arm, the second baseline configuration, filter on/off runs, F7,
   comfort KPIs, localization and calibration perturbations, the non-inferiority rule (one map and a few tens of
   approaches cannot meet its +0.01 margin), threshold tuning on AWSIM, TensorRT unless latency requires it.
+
+## Repository for publication, and Exp 12 design: F8 + flip without class weights (2026-12-01, written before any training)
+
+**What the paper and the thesis present.** One comparison (R against M, three seeds each) and one ablation table:
+M → F7 → F8 → W → WF → R, with S (1536 px) as the resolution not chosen. Not presented: the post-hoc logit
+adjustment of Exp 9 (LA, the user's decision: it is not a training intervention and its selection collapsed to τ = 0,
+so it adds nothing to the question of the table). It stays in this log as run; the thesis chapters 1, 4 and 7 no
+longer describe it.
+
+**Repository changes (no training, no new numbers for the published rows).**
+- `dtsu/experiments.py`: the registry of every model in the paper (recipe, published run, selection, the ablation steps
+  and their result files). `tests/test_experiments.py` checks that every step changes exactly the recipe fields it
+  claims; M → F7 changes the head, the sources and the number of epochs (M was trained for 4).
+- `scripts/reproduce.py` replaces `scripts/reproduce_R.sh`: labels, export, training and evaluation of any model of the
+  registry, and `--ablation` for the paired files. New runs go to `runs/<name>` and `results/reproduced/`, never over a
+  published run or result.
+- `scripts/make_tables.py --recipe` builds the ablation table from the registry, now with M and F8F rows. The existing
+  rows are unchanged (same values as the README table of 2026-11-22).
+- `scripts/evaluate_moves.py` takes `--reference-epoch` / `--reference-threshold`, to pair M with F7 at F7's published
+  selection (epoch 3, threshold 0.25): `results/ablation_recipe/F7_vs_M.json`, evaluated today (GPU inference of F7 on
+  A val, B val and DTLD test into `runs/exp7_multi_F/eval`; M from its existing cache). F7 − M had only been compared
+  with the topology mask and over four maneuvers (Exp 7).
+- Removed: `deploy/autoware/` (the F8 ROS 2 node and its reduced protocol `KPI.md`). The closed-loop benchmark of the
+  thesis (chapter 6) used another node on the test machine, so no reported result came from it. It remains in the git
+  history (commit 51e6fad) and in `E:\Autoware_TL_Maneuver_R`.
+- `pyproject.toml` (package, ruff, pytest), a CI workflow running ruff and the unit tests on CPU, import order fixed by
+  ruff. No change to any computation.
+
+### Exp 12 design: is the flip enough without the class weights?
+
+**Question.** The ablation adds the class weights (W) before the label-swapping flip (WF). W alone hurt A val
+(TSS −0.022, False-Go +0.038) and barely moved the pictograms (+0.009), while the flip gave the largest pictogram
+gain. The chain cannot say whether the weights still contribute once the flip is there, which the thesis's lesson
+"structural augmentation beats loss reweighting" assumes.
+
+**Arm.** F8F = F8's recipe plus `--flip-swap`, nothing else: DTLD + ATLAS + OpenLane-V2 A / B + BDD100K
+(`data/train_full`, the same annotations as F8's `data/rfdetr_coco_exp8`), 1024 px, 5 epochs, batch 4 × 4, lr 1e-4 /
+1.5e-4, plain cross-entropy, seed 0. Command: `python scripts/reproduce.py F8F --steps train`. About 9 h.
+
+**Selection.** The Exp 8 rule over three maneuvers (`dtsu.evaluation.select`, tune splits only), as every other row.
+
+**Comparisons** (`python scripts/reproduce.py --ablation F8F`): F8F − F8 (the flip alone) and WF − F8F (the weights given
+the flip), paired on the same frames / lights with the cluster bootstraps of the table. Single seed, descriptive.
+
+**Reading, fixed now.** On WF − F8F:
+- "the class weights add to the flip" if the CI of the DTLD pictogram macro difference is above 0, or the CI of the
+  A val or B val camera-only False-Go difference is below 0;
+- "the flip is enough" if none of these holds and no TSS cell (A val / B val camera only, DTLD test) has a CI below
+  −0.01;
+- otherwise mixed, reported as point estimates with CIs.
+Either way R is not retrained or replaced: the result is reported in the ablation table and, if the flip is enough,
+the paper says that the class weights of R are not shown to be needed. Caveat: F8 was trained with the `pre-cleanup`
+code, F8F with the current `scripts/train.py`; the two make the same RF-DETR call, but F8F − F8 also includes any
+nondeterminism of a second training run.
+
+**F7 − M result (2026-12-01, single seed, `results/ablation_recipe/F7_vs_M.json`).** Camera only, F7 at epoch 3 / 0.25,
+M at epoch 1 / 0.25, three maneuvers: A val ΔTSS +0.001 [−0.011, +0.014], ΔFalse-Go −0.045 [−0.086, −0.014]; B val
+ΔTSS −0.023 [−0.044, −0.002], ΔFalse-Go −0.008 [−0.034, +0.018]; DTLD test against the route labels (common frames)
+ΔTSS −0.001 [−0.006, +0.004]. M's own metrics equal `results/M.json`, F7's equal the F7 row of the recipe table.

@@ -27,7 +27,7 @@ from torchvision.ops import box_convert
 
 from . import DIRECTIONS
 from .paths import ANNOTATIONS, DATASETS, LABELS, OPENLANE, SPLITS
-from .rules import ARROW_MOVES, PICTOGRAMS, STATE, ground_truth
+from .rules import ARROW_MOVES, STATE, ground_truth
 
 
 # ------------------------------------------------------------------ OpenLane-V2 (labels from dtsu.labels)

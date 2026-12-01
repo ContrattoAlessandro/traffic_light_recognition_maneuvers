@@ -1,6 +1,8 @@
 # Results
 
-Outputs of `scripts/evaluate.py`; the tables in the main README are generated from them by `scripts/make_tables.py`.
+Outputs of `scripts/evaluate.py` and `scripts/evaluate_moves.py`; the tables in the main README are generated from them by
+`scripts/make_tables.py`. Which file holds which model, and which run and selection it comes from, is also recorded in
+`dtsu/experiments.py` (`RESULTS`, `STEPS`).
 
 | File | Model(s) | Run folder used |
 |---|---|---|
@@ -30,6 +32,12 @@ Recipe ablation (`ablation_recipe/`, single seed, re-scored from the existing de
 | `F8_vs_F7.json` | F8, + BDD100K train (`runs/exp8_bdd_F`, epoch 3, threshold 0.45) | F7 (`runs/exp7_multi_F`, epoch 3, threshold 0.25) |
 | `W_vs_F8.json` | W, + class weights (`runs/exp9_W`, epoch 1, threshold 0.25) | F8 |
 | `WF_vs_W.json` | WF, + label-swapping flip (`runs/exp9_WF`, epoch 4, threshold 0.35) | W |
+| `F7_vs_M.json` | F7 (`scripts/evaluate_moves.py --reference`; the cells of the publication protocol, DTLD under the route labels) | M |
+| `F8F_vs_F8.json` | F8F, + label-swapping flip without class weights (`runs/F8F`, to be trained) | F8 |
+| `WF_vs_F8F.json` | WF | F8F (to be trained) |
+
+`reproduced/` receives the results of runs retrained with `scripts/reproduce.py`, so that they never overwrite the
+published files.
 
 Seed runs of the publication protocol (`docs/EXPERIMENT_LOG.md`, 2026-11-22) will be written to `seeds/`, one result
 file per run, and `seeds/R_vs_M.json` by `scripts/compare_runs.py` once the three runs of each model exist: per cell,
