@@ -36,3 +36,13 @@ def test_merge_appends_the_crop_detections_kept():
     m = merge(full, crop, (0.25, 0.0, 0.75, 0.5))
     assert m["score"].tolist() == [0.800000011920929, 0.8999999761581421]
     assert set(m) == set(full)
+
+
+def test_merge_add_keeps_the_full_pass_lights_and_adds_only_new_ones():
+    full = dets([[0.5, 0.2, 0.02, 0.04], [0.1, 0.1, 0.05, 0.1]], [0.6, 0.2])  # the second is below the threshold
+    crop = dets([[0.501, 0.201, 0.02, 0.04],   # the same light as the full pass: dropped
+                 [0.6, 0.3, 0.01, 0.02],       # new: added
+                 [0.65, 0.3, 0.01, 0.02]],     # new but below the threshold: dropped
+                [0.9, 0.8, 0.3])
+    m = merge(full, crop, (0.25, 0.0, 0.75, 0.5), mode="add", thr=0.35)
+    assert m["score"].tolist() == [0.6000000238418579, 0.20000000298023224, 0.800000011920929]

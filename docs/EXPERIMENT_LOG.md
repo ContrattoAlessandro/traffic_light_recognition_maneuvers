@@ -2263,3 +2263,63 @@ Latency: network time at batch 1 and batch 2, bf16, RTX 5070.
 - **A per-light re-classifier (option 3) is considered** only if the crop is recommended and DTLD pictogram macro
   recall under 20 px stays below 0.70 with it, or if the crop is not recommended.
 - The crop does not change R's published numbers or selection. It is a deployment option reported apart.
+
+### Result of the protocol: the union merge (`results/crop_pass.json`)
+
+Windows chosen on the tune splits (normalized x0, y0, x1, y1): DTLD (0.27, 0.00, 0.77, 0.50), 0.906 of 4,331 small
+tune lights inside; A (0.19, 0.25, 0.69, 0.75), 0.867 of 903; B (0.25, 0.25, 0.75, 0.75), 0.874 of 1,024.
+Latency: batch 1 28.6 ms, batch 2 49.9 ms (within the 60 ms bound).
+
+`R_crop − R` (union):
+
+| Cell | ΔTSS | ΔFalse-Go |
+|---|---|---|
+| A val, camera only | +0.008 [−0.003, +0.021] | −0.017 [−0.061, +0.018] |
+| B val, camera only | +0.003 [−0.003, +0.008] | +0.002 [−0.003, +0.010] |
+| DTLD test | −0.008 [−0.011, −0.005] | +0.006 [+0.001, +0.011] |
+
+- **Detection recall of small lights goes up everywhere.** On DTLD, lights under 10 / 10–15 / 15–20 px gain +0.027,
+  +0.048 and +0.032. On A val, lights under 20 px gain +0.107 to +0.130. On B val, lights under 10 px gain +0.125.
+  All CIs are above 0.
+- **Reading the lights gets worse.** DTLD pictogram macro under 20 px −0.005 [−0.066, +0.043]; 20–30 px −0.045
+  [−0.073, −0.019]; ≥ 30 px −0.024. Junction accuracy DTLD −0.020 [−0.023, −0.017], B val −0.017.
+
+**Reading.** The crop is **not recommended**: the CI of the pictogram difference under 20 px is not above 0. The TSS
+and False-Go conditions hold: no CI lies wholly beyond ±0.01.
+
+**Sensor pixels matter**, given the crop. On `R_crop − half_crop`:
+- DTLD detection recall under 15 px: +0.035 [+0.028, +0.043] (0–10 px) and +0.045 [+0.038, +0.052] (10–15 px);
+- DTLD pictogram macro: +0.043 [+0.033, +0.054];
+- A val False-Go: −0.017 [−0.037, −0.001].
+
+Without the crop, halving the pixels (`half − R`) costs:
+- DTLD pictogram macro −0.047 [−0.058, −0.037];
+- small-light recall −0.014 to −0.018;
+- A val False-Go +0.010 [+0.002, +0.019].
+
+The pictogram rule is not met, so **option 3 is to be considered**.
+
+### Declared after seeing the union's test result: an "add-only" merge
+
+**Diagnosis** (exploratory, on every third DTLD test frame): the lights both passes detect, compared pass by pass.
+
+| Lights | Detected by both | The crop wins the NMS | Pictogram correct (full / crop) | Junction correct (full / crop) |
+|---|---|---|---|---|
+| < 20 px | 1,840 | 39% | 0.893 / 0.839 | 0.924 / 0.762 |
+| ≥ 20 px | 8,336 | 32% | 0.933 / 0.888 | 0.975 / 0.892 |
+
+The crop pass reads the lights worse than the full pass, above all their junction, since it loses the scene context.
+Under the union it still wins a third of the NMS contests. Its only useful contribution is the lights the full pass
+does not find.
+
+**Variant** (`dtsu.crop.merge(mode="add")`):
+- the full pass keeps every light it finds above the threshold, with its attributes;
+- a crop detection above the threshold is added only if no such full-pass detection overlaps it (center criterion);
+- the windows, the threshold (0.35) and the arms are unchanged.
+
+**Rule, fixed before its numbers.**
+- `add` is carried to the test sets only if its tune mean TSS is at least R's. The tune mean is the selection
+  criterion of `dtsu.evaluation.select`: the mean of DTLD tune TSS and of A tune and B tune TSS with the topology mask,
+  at threshold 0.35.
+- If `add` is carried, the protocol's reading above applies to it unchanged. It is reported as a post-hoc variant.
+- If `add` is not carried, the crop is dropped.

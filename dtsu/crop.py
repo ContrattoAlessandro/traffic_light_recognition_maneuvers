@@ -7,6 +7,7 @@ full-frame pass. The window is chosen once per camera from the labelled lights o
 """
 import numpy as np
 import torch
+from torchvision.ops import box_convert
 
 ZOOM = 2.0
 SMALL_PX = 20  # lamp height below which a light counts as small (as the "under 20 px" pictogram metric)
@@ -48,8 +49,31 @@ def inside_window(d, window, edge=EDGE):
     return ok
 
 
-def merge(full, crop, window):
-    """Full-frame and crop detections of one image in one list (``dtsu.evaluation.kept`` applies the threshold and the
-    class-agnostic NMS that resolves the lights both passes see)."""
+def _centers_inside(a, b):
+    """[len(a), len(b)]: each box's center lies inside the other box (normalized cxcywh)."""
+    xa, xb = box_convert(a, "cxcywh", "xyxy"), box_convert(b, "cxcywh", "xyxy")
+
+    def inside(c, box):
+        return ((c[:, None, 0] >= box[None, :, 0]) & (c[:, None, 0] <= box[None, :, 2]) &
+                (c[:, None, 1] >= box[None, :, 1]) & (c[:, None, 1] <= box[None, :, 3]))
+    return inside(a, xb) & inside(b, xa).T
+
+
+def merge(full, crop, window, mode="union", thr=None):
+    """Full-frame and crop detections of one image in one list.
+    - "union": every crop detection is added, and ``dtsu.evaluation.kept`` (threshold + class-agnostic NMS) resolves
+      the lights both passes see, so the higher score wins;
+    - "add": the full pass keeps every light it finds above ``thr``, with its attributes; a crop detection above
+      ``thr`` is added only if no such full-pass detection overlaps it (center criterion)."""
     k = inside_window(crop, window)
-    return {a: torch.cat([full[a], crop[a][k]]) for a in full}
+    crop = {a: v[k] for a, v in crop.items()}
+    if mode == "add":
+        c = crop["score"] > thr
+        crop = {a: v[c] for a, v in crop.items()}
+        f = full["score"] > thr
+        if f.any() and len(crop["score"]):
+            new = ~_centers_inside(crop["box"], full["box"][f]).any(1)
+            crop = {a: v[new] for a, v in crop.items()}
+    elif mode != "union":
+        raise ValueError(mode)
+    return {a: torch.cat([full[a], crop[a]]) for a in full}
