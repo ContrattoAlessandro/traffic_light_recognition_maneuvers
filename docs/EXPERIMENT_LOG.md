@@ -2323,3 +2323,38 @@ does not find.
   at threshold 0.35.
 - If `add` is carried, the protocol's reading above applies to it unchanged. It is reported as a post-hoc variant.
 - If `add` is not carried, the crop is dropped.
+
+### Result of the add-only merge (`results/crop_pass_add.json`)
+
+Tune mean TSS at threshold 0.35:
+
+| Arm | DTLD tune | A tune | B tune | Mean |
+|---|---|---|---|---|
+| R | 0.9509 | 0.9514 | 0.9142 | **0.9388** |
+| union | 0.9429 | 0.9432 | 0.9118 | 0.9326 |
+| add | 0.9511 | 0.9473 | 0.9111 | 0.9365 |
+
+**Reading, by the declared rule.** `add` is below R on the tune mean (0.9365 < 0.9388), so it is **not carried** to the
+test sets and **the crop is dropped**. The union is also below R on tune, consistent with its test result.
+
+*Descriptive only, not a result* (the script scored the test sets in the same run):
+- `add` leaves every attribute of the detected lights unchanged and raises small-light recall: DTLD +0.021 to +0.037
+  under 20 px, A val +0.107 to +0.130.
+- Its maneuver cells: A val TSS +0.004 [−0.002, +0.014] and False-Go −0.021 [−0.060, +0.005]; B val and DTLD
+  unchanged (within ±0.001).
+- On tune, the added lights cost A tune 0.004 and B tune 0.003. They carry the crop's junction call, which is the
+  weak attribute without context.
+
+**What the two merges show together.**
+- The crop finds lights the full pass misses, but R reads them badly without the scene: junction above all, and
+  pictogram too.
+- A sharper sensor only pays off through such a second look (`R_crop − half_crop`), and that second look does not
+  improve the maneuvers. For AWSIM, where R already gets 1920 × 1080 and squeezes it to 1280, no camera change is
+  recommended on this evidence. A tele camera would also lose the near lantern at the line.
+
+**Option 3** (a re-classifier of the pictogram) is still open by the protocol's rule. The diagnosis bears on it: R
+reads small lights from a zoomed, context-free view *worse* than from the full frame (0.839 against 0.893 on lights
+both passes see). That view is outside R's training distribution, though, so it does not decide whether a model
+trained on crops would do better. A re-classifier would have to:
+- keep the full pass's junction and change only the pictogram (and the color);
+- beat 0.70 pictogram macro recall under 20 px on DTLD test (R: 0.602).
