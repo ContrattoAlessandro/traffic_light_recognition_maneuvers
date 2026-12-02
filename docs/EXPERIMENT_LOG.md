@@ -2307,3 +2307,59 @@ The scorer is tested on synthetic answers with known label quality (`tests/test_
 - No model is retrained or reselected as a consequence of this audit within the publication protocol. A
   pseudo-labelling or teacher model for the junction is considered only if a dataset's labels are **poor** and R
   agrees with the annotator better than the labels do. In any other case the junction supervision stays as it is.
+
+### Audit result (2026-12-02, `results/junction_audit.json`)
+
+All 315 items answered by one annotator (the author). The pool key matches the registered SHA-256. In the copy committed
+to `annotations/junction_audit_v1_key.jsonl`, the `image` field is relative to the dataset root (OpenLane-V2/…,
+DTLD_jpg/…) instead of a local absolute path; nothing else changed. Self-agreement on the 15 repeats: 12 of 15, kappa 0.66 (≥ 0.6, so the
+readings are not provisional). Two of the three disagreements are `DTLD_J_size` lamps (N, then J).
+
+| Stratum | Answers (J / N / not a vehicle signal / unclear) | Label confirmed | R's call confirmed (lights R detects) |
+|---|---|---|---|
+| `DTLD_J_route` | 34 / 1 / 0 / 0 | 34 / 35 = 0.97 | 33 / 34 |
+| `DTLD_J_size` | 27 / 12 / 0 / 1 | 27 / 39 = **0.69** [0.54, 0.81] | 26 / 34 |
+| `DTLD_N` | 2 / 32 / 1 / 0 | 33 / 35 = 0.94 | 14 / 14 |
+| `DTLD_N_noroute` | 18 / 4 / 0 / 3 | 4 / 22 = **0.18** | 17 / 19 |
+| `A_J` | 34 / 1 / 0 / 0 | 34 / 35 = 0.97 | 33 / 34 |
+| `A_N` | 3 / 5 / **27** / 0 | 32 / 35 = 0.91 | 25 / 26 |
+| `B_J` | 32 / 3 / 0 / 0 | 32 / 35 = 0.91 | 27 / 32 |
+| `B_N` | 7 / 21 / 12 / 0 | 33 / 40 = 0.83 [0.68, 0.91] | 32 / 35 |
+| `R_unlabelled_J` | 14 / 4 / 0 / 2 | annotator calls J: 14 / 18 = 0.78 | – |
+
+Stratum-weighted estimates (Beta-posterior 95% intervals):
+
+| Dataset | Precision of J labels | Precision of N labels | Recall of J (among labelled lights) | Label / R agreement with the annotator |
+|---|---|---|---|---|
+| DTLD test | 0.90 [0.82, 0.95] | 0.89 [0.78, 0.94] | 0.96 [0.92, 0.98] | 0.915 / 0.948 |
+| A val | 0.95 [0.86, 0.99] | 0.90 [0.77, 0.97] | 0.96 [0.92, 0.99] | 0.956 / 0.968 |
+| B val | 0.90 [0.78, 0.97] | 0.81 [0.68, 0.91] | 0.87 [0.79, 0.94] | 0.877 / 0.873 |
+
+R's agreement is on the lights R detects, the label's on all sampled lights. The two are not on identical sets.
+
+**Reading, by the rules fixed before labelling.**
+- **Labels: intermediate in all three datasets.** None reaches "good": precision of N is below 0.90 everywhere, and
+  DTLD's J lower bound is 0.82. None is "poor": no point estimate is below 0.80.
+- **B val oracle: substitution, by the rule.** `B_N` is confirmed in 0.83 of answers, not below 0.80. Descriptively,
+  label noise also contributes. On `B_N`, R agrees with the annotator in 32 of 35 lights against the label's 33 of
+  40, and R called J on 6 of the 7 `B_N` lights the annotator calls J. The oracle's B val result is therefore not
+  evidence that R's junction head is worse than its labels.
+- **DTLD size heuristic: questioned.** 0.69 of size-only J lamps are confirmed, below 0.85. A route-only junction
+  label (size-only lamps unlabelled, "?") becomes a candidate change, to be tested as its own ablation, outside the
+  publication protocol.
+- No stratum has more than 25% unclear answers (the highest is `DTLD_N_noroute`, 3 of 25).
+- **No pseudo-labelling or teacher model.** No dataset is poor. The junction supervision stays as it is for R.
+
+**Not in the pre-registered rules, descriptive.**
+- **DTLD frames without any route lamp:** their N lamps are mostly J for the annotator (18 of 22). These frames have
+  no route-relevance label, not a junction-free scene. It concerns 579 lamps (5% of DTLD test N labels).
+- **OpenLane-V2 labels pedestrian signals as traffic lights.** 27 of 35 `A_N` lights and 12 of 40 `B_N` lights are not
+  vehicle signals. Their junction label (N) is right, but they enter training as colored lights with an unlabelled
+  pictogram, so R never learns them as "other" outside DTLD. This bears on the AWSIM pedestrian-green failure
+  (chapter 6).
+- **Labels miss junction lights.** 14 of 18 of R's junction detections that match no labelled light are junction
+  lights for the annotator, mostly on DTLD (10 of 14 answered there; 1,445 such detections on DTLD test, 229 on A val,
+  123 on B val). DTLD keeps only front lamps with a known state (`dtsu.sources.dtld_boxes`), so other lamps are
+  background in training. The recall of J above is among labelled lights and does not include these.
+- **R agrees with the annotator more than the labels do** in the two weakest DTLD strata (`DTLD_J_size` 26 / 34 against
+  27 / 39; `DTLD_N_noroute` 17 / 19 against 4 / 22). The model partly averages out the heuristic's errors.
