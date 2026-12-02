@@ -2212,3 +2212,98 @@ Two side effects of a step, now stated in the README:
 Already declared: M → F7 changes head, data, epochs, seed and the selection rule; S was trained with another batch
 split and resumed. Not provable from the repository: F7 was trained (2026-11-07 13:04) before the commit holding its
 code (938b6d2, 22:40 the same day); its configuration, head sizes and log line match F8.
+
+## Junction oracle and label audit (2026-12-02, no training; audit protocol written before any label)
+
+Issue #8. R decides each maneuver from the lights it assigns to the junction. The junction labels are heuristic: on DTLD
+a lamp is junction if it serves the driven route or is another vehicle lamp at least 0.6 × the median route-lamp height
+(`JUNCTION_RATIO`); on OpenLane-V2 if `topology_lcte` links it to a lane heading the ego's way at the nearest junction.
+R's junction accuracy (0.960 on DTLD test) measures agreement with these labels, not their correctness. Two questions:
+how much of R's maneuver error the junction prediction explains (oracle), and how good the labels are (audit).
+
+### Part 1: junction oracle (`scripts/junction_oracle.py`, `results/junction_oracle.json`)
+
+R's cached detections (`runs/exp10_eval/R`, epoch 2, threshold 0.35), after threshold and NMS. The predicted junction
+flag of every detection matching a labelled light (center criterion) is replaced by its label, then the maneuvers are
+decoded and scored exactly as in `dtsu.evaluation` (R's own numbers reproduce `results/R.json`). Modes:
+`fix_missed` (labelled-J lights set to J), `fix_false` (labelled-N lights set to N), `matched` (both),
+`matched_drop_unmatched` (both, and detections matching no labelled light set to N). Paired with R on the same frames,
+segment / session cluster bootstrap, 10,000 draws.
+
+Junction calls of R on the matched lights (label → prediction): A val JJ 4,496, JN 67, NJ 164, NN 1,204; B val JJ
+3,339, JN 264, NJ 363, NN 1,906; DTLD test JJ 27,585, JN 424, NJ 609, NN 12,844.
+
+| Cell | R TSS / False-Go | `fix_missed` ΔTSS, ΔFalse-Go | `fix_false` ΔTSS, ΔFalse-Go | `matched` ΔTSS, ΔFalse-Go |
+|---|---|---|---|---|
+| A val, camera only | 0.927 / 0.090 | +0.002 [+0.001, +0.003], −0.008 [−0.015, −0.002] | +0.004 [−0.002, +0.010], −0.005 [−0.013, +0.000] | +0.007 [+0.003, +0.013], −0.013 [−0.025, −0.005] |
+| A val, + topology | 0.937 / 0.091 | +0.002 [+0.001, +0.003], −0.008 [−0.015, −0.002] | +0.004 [−0.002, +0.010], −0.005 [−0.013, +0.000] | +0.007 [+0.003, +0.013], −0.013 [−0.025, −0.005] |
+| B val, camera only | 0.913 / 0.105 | +0.008 [+0.001, +0.018], −0.021 [−0.056, −0.001] | −0.017 [−0.061, +0.008], +0.061 [+0.000, +0.192] | −0.009 [−0.056, +0.021], +0.040 [−0.046, +0.174] |
+| B val, + topology | 0.918 / 0.106 | +0.008 [+0.001, +0.019], −0.021 [−0.056, −0.001] | −0.019 [−0.063, +0.006], +0.061 [+0.000, +0.192] | −0.010 [−0.056, +0.019], +0.040 [−0.046, +0.174] |
+| DTLD test | 0.955 / 0.031 | +0.002 [+0.001, +0.004], −0.003 [−0.006, −0.001] | +0.004 [+0.002, +0.005], +0.001 [−0.000, +0.002] | +0.006 [+0.004, +0.008], −0.003 [−0.006, −0.001] |
+
+`matched_drop_unmatched` is within ±0.004 TSS of `matched` everywhere.
+
+*Reading.*
+- **A val and DTLD test:** a junction head that agrees with the labels on every detected light would add at most
+  +0.006 to +0.007 TSS, and lower False-Go by 0.003 (DTLD) to 0.013 (A val). Against these labels, the junction
+  prediction is a minor part of R's error. The rest comes from detection, color, pictogram and the choice between
+  junction lights.
+- **B val goes the other way.** Replacing R's J calls on labelled-N lights by N (`fix_false`) raises False-Go by 0.061
+  (CI from 0.000 to +0.192: a few segments carry it). So R's "wrong" junction calls on labelled-N lights often give
+  the right maneuver. There are two explanations, which the oracle cannot separate:
+  - the B val N labels are wrong on lights that do govern the ego approach (missing `topology_lcte` links);
+  - those lights stand in for a labelled-J light R does not detect, with the same color.
+
+  The audit's `B_N` stratum and R's agreement with the annotator on it decide between the two.
+
+### Part 2: blind audit of the junction labels (`scripts/make_junction_pool.py`, `scripts/score_junction_audit.py`)
+
+**Pool** (seed 0, `data/annotation/junction_v1`, 315 items on 300 frames). In every stratum, a simple random sample of
+lights, at most one per frame:
+
+| Stratum | Population | Sampled |
+|---|---|---|
+| `DTLD_J_route`: J, served route (DTLD test) | 25,852 | 35 |
+| `DTLD_J_size`: J only by the size heuristic | 6,017 | 40 |
+| `DTLD_N`: N, frame with route lamps | 10,422 | 35 |
+| `DTLD_N_noroute`: N, frame without route lamps | 579 | 25 |
+| `A_J` / `A_N` (OpenLane-V2 A val, kept frames) | 4,823 / 1,814 | 35 / 35 |
+| `B_J` / `B_N` (B val, kept frames) | 3,942 / 2,817 | 35 / 40 |
+| `R_unlabelled_J`: R junction detections matching no labelled light (3 sets) | 1,797 | 20 |
+
+DTLD pedestrian, bicycle and tram lamps ("other") are left out, since they are never junction by definition. 19% of DTLD
+test J labels (6,017 of 31,869) come only from the size heuristic. 15 items (5%) are repeated under new ids for
+self-agreement. SHA-256 of `key.jsonl`, fixed before any answer: `453490e4f7a7114e2fd5c5b97a2be067fe0cbb79c973e9e994ba6f610699ae77`.
+
+**Blinding.** The annotator page (`scripts/junction_annotator.html`, built into the pool folder) shows each light in
+shuffled order: whole frame, context crop and close-up. It never shows the label, the stratum, the dataset or R's
+call. Question: does the light govern the ego vehicle's approach at the junction it is entering (or crossing)?
+Answers: J, N, not a vehicle signal (counted as N), unclear (left out). The definition matches the attribute's: any
+vehicle signal of that junction for the ego's road and direction, including the turn-lane heads of the same approach.
+The page states the guidelines. The key and the population counts are copied to `annotations/` with the answers
+(`junction_audit_v1*.json*`) only after labelling.
+
+**Estimates.**
+- Per stratum: the share of labels the annotator confirms, Wilson 95% CI.
+- Per dataset: stratum-weighted precision of J and of N labels and recall of J labels (Beta-posterior intervals,
+  `dtsu.junction.audit_estimates`). DTLD's recall of J is among labelled lights only. The share of unlabelled
+  junction lights is estimated only for those R detects (`R_unlabelled_J`).
+- On the same lights, the share of R's calls the annotator confirms, against the share of labels.
+- Self-agreement: Cohen's kappa.
+
+The scorer is tested on synthetic answers with known label quality (`tests/test_junction.py`).
+
+**Reading, fixed now.**
+- A dataset's labels are **good** if precision of J and of N are both ≥ 0.90 with lower bounds ≥ 0.85. They are
+  **poor** if either point estimate is < 0.80. Otherwise they are **intermediate**.
+- The B val oracle result is **label noise** if `B_N` is confirmed in < 0.80 of answers and R agrees with the
+  annotator on `B_N` more often than the label does. Otherwise it is **substitution** (R's extra J lights stand in
+  for missed ones).
+- The DTLD size heuristic is **kept** if `DTLD_J_size` is confirmed in ≥ 0.85 of answers, and **questioned** if its
+  confirmed share is < 0.85. In that case, a route-only junction label (size-only lamps unlabelled, "?") becomes a
+  candidate change, to be tested as its own ablation.
+- A stratum with more than 25% "unclear" answers is reported as not assessable.
+- Self-agreement kappa < 0.6 makes every reading above provisional.
+- No model is retrained or reselected as a consequence of this audit within the publication protocol. A
+  pseudo-labelling or teacher model for the junction is considered only if a dataset's labels are **poor** and R
+  agrees with the annotator better than the labels do. In any other case the junction supervision stays as it is.
