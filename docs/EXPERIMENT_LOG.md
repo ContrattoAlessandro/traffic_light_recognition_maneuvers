@@ -2358,3 +2358,44 @@ both passes see). That view is outside R's training distribution, though, so it 
 trained on crops would do better. A re-classifier would have to:
 - keep the full pass's junction and change only the pictogram (and the color);
 - beat 0.70 pictogram macro recall under 20 px on DTLD test (R: 0.602).
+
+### Where R's maneuver errors happen (exploratory, `scripts/errors_by_distance.py`, `results/errors_by_distance.json`)
+
+R at its selection, from its cache (A val / B val camera only, DTLD test junction rule). Frames are binned two ways:
+- OpenLane-V2: by the distance to the stop line ahead, from the lane topology (no kept frame is beyond 50 m, the
+  annotation range);
+- every set: by the height of the largest labelled junction light.
+
+False-Go is split into two parts:
+- **active**: R predicts green or yellow on a red;
+- **miss**: R predicts "none". The benchmark counts this as go, but the Autoware node publishes UNKNOWN, i.e. stop.
+
+Wilson intervals are over cells, descriptive.
+
+| Set | Largest junction light | Stop cells | False-Go | Active False-Go | Share of active False-Go |
+|---|---|---|---|---|---|
+| A val | < 15 px | 124 | 0.516 | 0.081 [0.044, 0.142] | 0.19 |
+| A val | 15–20 px | 116 | 0.086 | 0.069 [0.035, 0.130] | 0.15 |
+| A val | ≥ 20 px | 1,139 | 0.044 | 0.031 | 0.66 |
+| B val | < 20 px | 155 | 0.123 | 0.052 | 0.38 |
+| B val | ≥ 20 px | 1,187 | 0.098 | 0.011 | 0.62 |
+| DTLD test | < 20 px | 526 | 0.061 | 0.026 | 0.08 |
+| DTLD test | ≥ 20 px | 10,715 | 0.028 | 0.016 | 0.92 |
+
+By distance:
+- On A val, 0.53 of active False-Go lies within 15 m of the line, with rates 0.045 at 0–15 m, 0.032 at 15–30 m and
+  0.026 at 30–50 m.
+- On B val, 0.38 lies within 15 m and 0.24 at 30–50 m.
+
+**Reading.**
+- **Small lights mainly cause misses, not wrong greens.** In A val frames whose largest junction light is under
+  15 px, False-Go is 0.516, but the active part only 0.081. In deployment a miss means UNKNOWN, a stop: it costs
+  availability (False-Stop, stalls, as at the line in AWSIM), not safety.
+- **Most wrong greens come from lights of 20 px and more:** 0.66 of active False-Go on A val, 0.62 on B val, 0.92 on
+  DTLD test. These are concentrated near the line, the zone where the decision matters. That is where the rule picks
+  the wrong one of several readable lights ("decoder chose another light", Exp 7), not where small lights are
+  misread.
+- **Consequence for issue #10.** A better reader of small lights (option 3) would mostly turn misses into right
+  answers, improving availability. It would barely touch the wrong greens, so it is not the next step for safety.
+  The next step is the decoding of large lights near the junction: the "most restrictive color on conflict" rule,
+  still to be measured.
