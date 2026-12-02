@@ -32,6 +32,21 @@ def load_image(path, resolution):
     return (TF.to_dtype(img, torch.float32, scale=True) - MEAN) / STD
 
 
+def load_view(path, resolution, window=None, scale=1.0):
+    """The image downscaled by ``scale`` first (a sensor with fewer pixels and the same field of view), cut to
+    ``window`` (normalized x0, y0, x1, y1), then squeezed like ``load_image``. No window and scale 1 = ``load_image``."""
+    import torchvision.transforms.v2.functional as TF
+
+    im = Image.open(path).convert("RGB")
+    if scale != 1.0:
+        im = im.resize((round(im.width * scale), round(im.height * scale)), Image.BICUBIC)
+    if window is not None:
+        x0, y0, x1, y1 = window
+        im = im.crop((round(x0 * im.width), round(y0 * im.height), round(x1 * im.width), round(y1 * im.height)))
+    img = TF.resize(TF.to_image(im), [resolution, resolution], antialias=True)
+    return (TF.to_dtype(img, torch.float32, scale=True) - MEAN) / STD
+
+
 def run_args(run):
     return json.load(open(os.path.join(run, "args.json")))
 
@@ -63,6 +78,15 @@ class _Frames(Dataset):
         return load_image(self.paths[i], self.res)
 
 
+class _Views(_Frames):
+    def __init__(self, paths, res, window, scale):
+        super().__init__(paths, res)
+        self.window, self.scale = window, scale
+
+    def __getitem__(self, i):
+        return load_view(self.paths[i], self.res, self.window, self.scale)
+
+
 class _Sized(_Frames):
     def __getitem__(self, i):
         with Image.open(self.paths[i]) as im:
@@ -79,6 +103,24 @@ def frame_detections(net, paths, res, workers=6, batch_size=8):
         for i in range(len(x)):
             k = score[i] > MIN_SCORE
             out.append({"score": score[i][k], "picto": picto[i][k], "color": color[i][k], "junction": junction[i][k], "box": boxes[i][k]})
+    return out
+
+
+@torch.no_grad()
+def view_detections(net, paths, res, window=None, scale=1.0, workers=6, batch_size=8):
+    """``frame_detections`` on a view of every image (``load_view``), boxes mapped back to the whole frame
+    (normalized cxcywh)."""
+    x0, y0, x1, y1 = window or (0.0, 0.0, 1.0, 1.0)
+    to_frame = torch.tensor([x1 - x0, y1 - y0, x1 - x0, y1 - y0])
+    offset = torch.tensor([x0, y0, 0.0, 0.0])
+    out = []
+    for x in DataLoader(_Views(paths, res, window, scale), batch_size=batch_size, num_workers=workers):
+        score, probs, boxes = factorized.detect(net, x.cuda(non_blocking=True))
+        picto, color, junction = probs["picto"].argmax(-1), probs["color"].argmax(-1), probs["junction"]
+        for i in range(len(x)):
+            k = score[i] > MIN_SCORE
+            out.append({"score": score[i][k], "picto": picto[i][k], "color": color[i][k], "junction": junction[i][k],
+                        "box": boxes[i][k] * to_frame + offset})
     return out
 
 

@@ -2212,3 +2212,54 @@ Two side effects of a step, now stated in the README:
 Already declared: M → F7 changes head, data, epochs, seed and the selection rule; S was trained with another batch
 split and resumed. Not provable from the repository: F7 was trained (2026-11-07 13:04) before the commit holding its
 code (938b6d2, 22:40 the same day); its configuration, head sizes and log line match F8.
+
+## Small lights: crop pass and the value of sensor pixels (2026-12-02, no training; written before any result)
+
+Issue #10.
+- R misreads small lights. Pictogram macro recall is 0.60 on DTLD lamps under 20 px. In the AWSIM closed loop, R misses
+  lights 80–120 m from the line, and at the line the far lantern's lamp has a radius of about 3 px (thesis, chapter 6).
+- 1536 px input did not recover lamps under 15 px (Exp 10/11).
+- R squeezes every image to 1280 × 1280, so sensor pixels beyond that are discarded before the network. In AWSIM, R
+  already received the native 1920 × 1080 image. A sharper camera alone cannot help, and a tele camera narrows the
+  field of view, which already loses the near lantern at the line.
+
+**Arms** (`scripts/evaluate_crop.py`). R at its selection (epoch 2, threshold 0.35, not reselected), no training:
+- `R`: the published full-frame detections.
+- `R_crop`: `R` plus a second pass on a window of the native image (`dtsu.crop`). The window has half the frame's
+  width and height and the frame's aspect ratio, so 2× zoom with the lamp distorted as in training. Its boxes are
+  mapped back to the frame. Boxes cut by an inner window edge are dropped. The two passes are merged by the usual
+  class-agnostic NMS.
+- `half`: the full frame from the image downscaled by 2 (bicubic): a sensor with half the pixels and the same field
+  of view.
+- `half_crop`: `half` plus the same window cut from the downscaled image.
+
+One window per camera (DTLD, OpenLane-V2 A, B), chosen on its **tune** split only: the position that holds the most
+labelled lights under 20 px entirely, ties to the center. The no-window path reproduces R's cached detections exactly
+(score difference 0.0 on 16 DTLD test images).
+
+**Comparisons**, paired on the same frames / lights, cluster bootstrap:
+- `R_crop − R`: the crop;
+- `half − R`: losing sensor pixels;
+- `half_crop − half`: the crop on the poorer sensor;
+- `R_crop − half_crop`: sensor pixels, given the crop.
+
+Metrics:
+- TSS and False-Go on A val and B val (camera only and with topology) and on DTLD test;
+- pictogram macro recall by lamp height and under 20 px (DTLD test);
+- color and junction accuracy;
+- detection recall of labelled lights by height (0–10, 10–15, 15–20, 20–30, ≥ 30 px).
+
+Latency: network time at batch 1 and batch 2, bf16, RTX 5070.
+
+**Reading, fixed now.**
+- **The crop is recommended** for deployment if all three hold on `R_crop − R`:
+  - the CI of the DTLD pictogram macro difference under 20 px is above 0;
+  - no TSS cell (A val / B val camera only, DTLD test) has its whole CI below −0.01;
+  - no False-Go cell has its whole CI above +0.01.
+
+  It also requires the batch-2 latency to be at most 60 ms (the node publishes at 10 Hz).
+- **Sensor pixels matter** (option 1 supported, provided the crop is used) if, on `R_crop − half_crop`, the CI of the
+  DTLD pictogram macro difference under 20 px or of the detection recall under 15 px is above 0.
+- **A per-light re-classifier (option 3) is considered** only if the crop is recommended and DTLD pictogram macro
+  recall under 20 px stays below 0.70 with it, or if the crop is not recommended.
+- The crop does not change R's published numbers or selection. It is a deployment option reported apart.
