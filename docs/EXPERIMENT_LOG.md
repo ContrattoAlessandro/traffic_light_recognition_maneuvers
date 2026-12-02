@@ -2172,3 +2172,43 @@ may be run-to-run variance rather than the missing weights. Consequences: R keep
 yellow class, not by the arrows. Caveat as in the design: F8 was trained with the `pre-cleanup` code.
 
 *Run folder.* Trained into `runs/F8F` (the folder `reproduce.py` gives new runs), then moved to `runs/exp12_F8F`, the published run in `dtsu/experiments.py` (epoch 4, threshold 0.35), so that a later reproduction cannot write over it. The paths in `args.json`, `training_config.json` and the two result files were updated; the logs keep the old path.
+
+## Do the ablation steps change only what they claim? (2026-12-02, no training)
+
+Check of the eight runs of the ablation table (M, F7, F8, W, F8F, WF, R, S), from their saved files and the code.
+- **Configuration.** `args.json` and the flattened `training_config.json` (about 150 RF-DETR fields: optimizer, lr and
+  lr encoder, scheduler, EMA, weight decay, clipping, augmentation, multi-scale, seed) are equal in every run except:
+  resolution and the positional encoding size that follows it (64 / 80 / 96 for 1024 / 1280 / 1536); epochs (M 4,
+  the others 5); seed (M none, the others 0); batch 2 × 8 for S (4 × 4 for the others, effective 16 in all); S
+  resumed from `epoch3_backup`; class weights and flip as each step says; the class lists (below).
+- **Data.** F8, W, WF, R and S use `data/rfdetr_coco_exp8`, F8F `data/train_full`: same categories, the same 281,254
+  annotations field by field and the same 85,991 images; 45,379 image paths differ only in `/` against `\` and point
+  to the same files. The valid/ files are byte-identical (RF-DETR's own mAP log only, not used for selection).
+  F7's export (`data/rfdetr_coco_multi`) no longer exists; its 16,788 batches per epoch match the 67,140 non-BDD
+  images of F8 (rounded up to a multiple of the accumulation of 4, as F8's 85,991 images give 21,500). BDD100K adds
+  18,851 images and three color-only classes (`?|?|<color>`) to the attribute table (54 → 57 classes).
+- **Training code.** `git diff 938b6d2 76d1e28` (F8 → W / WF / R / S): only additions behind `--class-weights` and
+  `--flip-swap`. `76d1e28` → `pre-cleanup`: comments and the U-turn output of the evaluation. `pre-cleanup` →
+  `f1c5a4d` (F8F): the per-epoch report (not used by any run) removed, `Photometric` moved into `scripts/train.py`
+  with the same body, the same `model.train` arguments; `dtsu/factorized.py` changed only in docstrings and imports.
+  `dtsu.rules` gives the same pictogram and color lists, `parse` / `class_name` results, mirrored classes and attribute
+  table as the old `dtsu.picto_rules` (checked on the 60 classes of WF and F8F). The log line of the factorized head
+  is the same in all runs, and every checkpoint has heads light 1, pictogram 8, color 3, junction 1.
+- **Libraries.** torch 2.14.1+cu130, torchvision 0.29.1, rfdetr 1.11.2 and pytorch_lightning 2.6.6, installed
+  2026-10-27/29, before the first run (F7, 2026-11-07).
+- **Selection and scoring.** Every factorized row is at its selection under the Exp 8 rule over three maneuvers,
+  recomputed with the current code (2026-11-22, and 2026-12-02 for F8F); M under the Exp 5 rule. F8's cells in
+  `F8F_vs_F8.json` equal its row in the table.
+
+Two side effects of a step, now stated in the README:
+- **F8 − F7** also changes the number of optimizer steps: the epochs are fixed, so each epoch has 21,500 batches
+  instead of 16,788 (+28%), and the step-based schedule runs over more steps. F7's images are seen as often.
+- **WF − W** also changes the values of the class weights. The rule is the same (n_c^-0.5, count-weighted mean 1), but
+  with the flip the counts are the expected ones after a flip with p = 0.5 (`train_counts`), so the mirrored pairs get
+  equal weights: `arrow_left` 1.427 → 1.749, `arrow_right` 2.577 → 1.749, `arrow_straight_left` 5.000 → 4.723,
+  `arrow_straight_right` 4.565 → 4.723, `circle` 0.601 → 0.596, `arrow_straight` 1.534 → 1.520, `other` 1.124 →
+  1.113; the color weights are unchanged. WF − W is the flip together with this rebalancing; F8F − F8 (flip alone) and
+  WF − F8F (the weights R uses, given the flip) separate the two.
+Already declared: M → F7 changes head, data, epochs, seed and the selection rule; S was trained with another batch
+split and resumed. Not provable from the repository: F7 was trained (2026-11-07 13:04) before the commit holding its
+code (938b6d2, 22:40 the same day); its configuration, head sizes and log line match F8.

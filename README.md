@@ -146,6 +146,22 @@ recall rises by 0.025 with them.
 Going to 1280 px adds about as much pictogram recall again and lowers A val False-Go; 1536 px helps B val and DTLD
 test at almost twice the latency. Single seed: the CIs cover test frames, not training runs.
 
+**What else each step changes.** The saved configurations of the eight runs (`args.json`, `training_config.json`)
+were compared field by field: optimizer, learning rates, schedule, EMA, augmentation, seed, library versions and head
+sizes are the same in every run, and F8, W, F8F, WF, R and S train on the same 85,991 images and 281,254 boxes.
+Besides the change in the "Changes" column, a step also changes:
+- F8 − F7: the number of optimizer steps. The epochs are fixed (5), so with BDD100K's 18,851 images an epoch has
+  21,500 batches instead of 16,788 (+28%); the images of F7 are seen as often as before.
+- WF − W: the values of the class weights. The weights follow the same rule (n_c^-0.5), but with the flip they are
+  counted on the flipped distribution, where left and right arrows have the same count: `arrow_right` 2.58 → 1.75,
+  `arrow_left` 1.43 → 1.75, `arrow_straight_left` 5.00 → 4.72, `arrow_straight_right` 4.56 → 4.72 (color weights
+  unchanged). WF − W is therefore the flip together with this rebalancing; F8F − F8 is the flip alone, and WF − F8F the
+  weights alone, as R uses them.
+- R − WF and S − R: the size of the positional encoding (64, 80, 96), which follows the resolution. S also trains with
+  batch 2 × accumulation 8 (same effective batch of 16) and was resumed from its epoch-3 checkpoint.
+- F8F was trained with the current `scripts/train.py`, the other rows with the `pre-cleanup` code; the two build the
+  same training (`docs/EXPERIMENT_LOG.md`, 2026-12-02).
+
 **Input resolution.** The same recipe and data at 1024, 1280 (R) and 1536 px, each with its own epoch and threshold selected on the tune splits (`results/ablation_resolution/`). Latency: network only, RTX 5070, bf16, batch 1.
 
 | Input | Selected epoch / threshold | TSS A val | TSS B val | TSS DTLD test | False-Go A / B / DTLD | DTLD pictogram macro | ... under 20 px | Latency (ms) |
