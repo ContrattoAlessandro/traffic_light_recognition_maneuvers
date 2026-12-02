@@ -71,5 +71,5 @@ def test_step_commands_pair_the_right_runs():
     assert f7_m[0] == "scripts/evaluate_moves.py" and f7_m[f7_m.index("--run") + 1] == "runs/rfdetr_m_mix"
     assert f7_m[f7_m.index("--reference") + 1] == "runs/exp7_multi_F"
     new = cmds["ablation_recipe/F8F_vs_F8.json"]
-    assert new[new.index("--run") + 1] == "runs/F8F" and "--epoch" not in new  # selected on the tune splits
+    assert new[new.index("--run") + 1] == "runs/exp12_F8F" and new[new.index("--epoch") + 1] == "4"
     assert new[new.index("--reference") + 1] == "runs/exp8_bdd_F"

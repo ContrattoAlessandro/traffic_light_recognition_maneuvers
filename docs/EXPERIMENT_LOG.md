@@ -2135,3 +2135,80 @@ nondeterminism of a second training run.
 M at epoch 1 / 0.25, three maneuvers: A val ΔTSS +0.001 [−0.011, +0.014], ΔFalse-Go −0.045 [−0.086, −0.014]; B val
 ΔTSS −0.023 [−0.044, −0.002], ΔFalse-Go −0.008 [−0.034, +0.018]; DTLD test against the route labels (common frames)
 ΔTSS −0.001 [−0.006, +0.004]. M's own metrics equal `results/M.json`, F7's equal the F7 row of the recipe table.
+
+**Exp 12 launched (2026-12-01 14:07).** `bash runs/exp12_F8F_queue.sh` (code f1c5a4d, branch `publication-cleanup`):
+`scripts/reproduce.py F8F --steps train`, then `--ablation F8F`. `runs/F8F/args.json`: data/train_full, 1024, 5 epochs,
+batch 4 x 4, class weights none, flip-swap, seed 0 (60 attribute classes with the mirrored ones). The seed queue of the
+publication protocol waits until it ends (one GPU).
+
+**Exp 12 result (2026-12-02, single seed, `results/ablation_recipe/F8F_vs_F8.json` and `WF_vs_F8F.json`).** Training
+ended 2026-12-01 23:04 (5 epochs, exit 0), comparisons 2026-12-02 00:42. F8F selected epoch 4, threshold 0.35 (tune
+mean 0.933; the last epoch, as for WF). Row: A val TSS 0.924 / 0.932 (camera only / topology), B val 0.906 / 0.918,
+DTLD test 0.953; False-Go 0.112 / 0.101 / 0.030; DTLD pictogram macro 0.760; OOD AP 0.807.
+
+*F8F − F8 (the flip alone).* DTLD pictogram macro +0.032 [+0.017, +0.049], `arrow_right` recall 0.298 → 0.449
+(+0.151 [+0.084, +0.229]); false arrows on A val circles −0.066 [−0.135, −0.008]. A val camera-only TSS −0.010
+[−0.018, −0.003]; B val and DTLD TSS unchanged. Yellow recall out of domain falls: LISA night 0.816 → 0.211
+(−0.605 [−0.731, −0.360]), BDD100K val −0.048 [−0.076, −0.020], VZC −0.065 [−0.105, −0.027].
+
+*WF − F8F (the weights given the flip), against the reading fixed on 2026-12-01.*
+- DTLD pictogram macro +0.016 [−0.0004, +0.032]: the CI is not above 0.
+- Camera-only False-Go: A val +0.007 [−0.017, +0.033], B val −0.034 [−0.087, +0.005]: neither CI is below 0.
+  So "the class weights add to the flip" does not hold.
+- TSS cells: A val camera only −0.001 [−0.0105, +0.0075], B val camera only −0.000 [−0.016, +0.018], DTLD test −0.001
+  [−0.004, +0.002]. No CI lies wholly below −0.01, but the lower bounds of A val and B val are below −0.01. The rule
+  as written ("no TSS cell has a CI below −0.01") does not say which of the two it meant, and the choice is being made
+  after seeing the data, so the stricter one is applied: **mixed**. Reported as point estimates with CIs.
+Not part of the rule, descriptive: with the weights, yellow recall out of domain comes back (LISA night 0.206 → 0.746,
++0.540 [+0.321, +0.695]; BDD100K val +0.121 [+0.087, +0.158]; VZC +0.085 [+0.049, +0.122]), ATLAS pictogram macro
++0.025 [+0.006, +0.043], DTLD pictogram macro under 20 px +0.040 [+0.007, +0.089], VZC junction accuracy +0.022
+[+0.014, +0.030]; DTLD False-Go +0.005 [+0.001, +0.010]. OOD AP 0.807 → 0.811.
+
+*Reading.* At the level of maneuvers the class weights add nothing measurable once the flip is there: the flip carries
+the arrow gain. What the weights do is keep the rarest color class (yellow) out of domain, which an unweighted run with
+the flip lost. The LISA night collapse of F8F is a single run, and F8 (also unweighted) did not show it, so part of it
+may be run-to-run variance rather than the missing weights. Consequences: R keeps its class weights; the thesis lesson
+"structural augmentation beats loss reweighting" is narrowed to the pictograms, and the weights are motivated by the
+yellow class, not by the arrows. Caveat as in the design: F8 was trained with the `pre-cleanup` code.
+
+*Run folder.* Trained into `runs/F8F` (the folder `reproduce.py` gives new runs), then moved to `runs/exp12_F8F`, the published run in `dtsu/experiments.py` (epoch 4, threshold 0.35), so that a later reproduction cannot write over it. The paths in `args.json`, `training_config.json` and the two result files were updated; the logs keep the old path.
+
+## Do the ablation steps change only what they claim? (2026-12-02, no training)
+
+Check of the eight runs of the ablation table (M, F7, F8, W, F8F, WF, R, S), from their saved files and the code.
+- **Configuration.** `args.json` and the flattened `training_config.json` (about 150 RF-DETR fields: optimizer, lr and
+  lr encoder, scheduler, EMA, weight decay, clipping, augmentation, multi-scale, seed) are equal in every run except:
+  resolution and the positional encoding size that follows it (64 / 80 / 96 for 1024 / 1280 / 1536); epochs (M 4,
+  the others 5); seed (M none, the others 0); batch 2 × 8 for S (4 × 4 for the others, effective 16 in all); S
+  resumed from `epoch3_backup`; class weights and flip as each step says; the class lists (below).
+- **Data.** F8, W, WF, R and S use `data/rfdetr_coco_exp8`, F8F `data/train_full`: same categories, the same 281,254
+  annotations field by field and the same 85,991 images; 45,379 image paths differ only in `/` against `\` and point
+  to the same files. The valid/ files are byte-identical (RF-DETR's own mAP log only, not used for selection).
+  F7's export (`data/rfdetr_coco_multi`) no longer exists; its 16,788 batches per epoch match the 67,140 non-BDD
+  images of F8 (rounded up to a multiple of the accumulation of 4, as F8's 85,991 images give 21,500). BDD100K adds
+  18,851 images and three color-only classes (`?|?|<color>`) to the attribute table (54 → 57 classes).
+- **Training code.** `git diff 938b6d2 76d1e28` (F8 → W / WF / R / S): only additions behind `--class-weights` and
+  `--flip-swap`. `76d1e28` → `pre-cleanup`: comments and the U-turn output of the evaluation. `pre-cleanup` →
+  `f1c5a4d` (F8F): the per-epoch report (not used by any run) removed, `Photometric` moved into `scripts/train.py`
+  with the same body, the same `model.train` arguments; `dtsu/factorized.py` changed only in docstrings and imports.
+  `dtsu.rules` gives the same pictogram and color lists, `parse` / `class_name` results, mirrored classes and attribute
+  table as the old `dtsu.picto_rules` (checked on the 60 classes of WF and F8F). The log line of the factorized head
+  is the same in all runs, and every checkpoint has heads light 1, pictogram 8, color 3, junction 1.
+- **Libraries.** torch 2.14.1+cu130, torchvision 0.29.1, rfdetr 1.11.2 and pytorch_lightning 2.6.6, installed
+  2026-10-27/29, before the first run (F7, 2026-11-07).
+- **Selection and scoring.** Every factorized row is at its selection under the Exp 8 rule over three maneuvers,
+  recomputed with the current code (2026-11-22, and 2026-12-02 for F8F); M under the Exp 5 rule. F8's cells in
+  `F8F_vs_F8.json` equal its row in the table.
+
+Two side effects of a step, now stated in the README:
+- **F8 − F7** also changes the number of optimizer steps: the epochs are fixed, so each epoch has 21,500 batches
+  instead of 16,788 (+28%), and the step-based schedule runs over more steps. F7's images are seen as often.
+- **WF − W** also changes the values of the class weights. The rule is the same (n_c^-0.5, count-weighted mean 1), but
+  with the flip the counts are the expected ones after a flip with p = 0.5 (`train_counts`), so the mirrored pairs get
+  equal weights: `arrow_left` 1.427 → 1.749, `arrow_right` 2.577 → 1.749, `arrow_straight_left` 5.000 → 4.723,
+  `arrow_straight_right` 4.565 → 4.723, `circle` 0.601 → 0.596, `arrow_straight` 1.534 → 1.520, `other` 1.124 →
+  1.113; the color weights are unchanged. WF − W is the flip together with this rebalancing; F8F − F8 (flip alone) and
+  WF − F8F (the weights R uses, given the flip) separate the two.
+Already declared: M → F7 changes head, data, epochs, seed and the selection rule; S was trained with another batch
+split and resumed. Not provable from the repository: F7 was trained (2026-11-07 13:04) before the commit holding its
+code (938b6d2, 22:40 the same day); its configuration, head sizes and log line match F8.
