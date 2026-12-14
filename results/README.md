@@ -7,7 +7,7 @@ Outputs of `scripts/evaluate.py` and `scripts/evaluate_moves.py`; the tables in 
 | File | Model(s) | Run folder used |
 |---|---|---|
 | `R.json` | R, input 1280 (main model) | `runs/exp10_R`, epoch 2, threshold 0.35 |
-| `M.json` | the baseline M (`scripts/evaluate_moves.py`, no detection cells) | `runs/rfdetr_m_mix`, epoch 1, threshold 0.25 |
+| `M.json` | the baseline M (`scripts/evaluate_moves.py`) | `runs/rfdetr_m_mix`, epoch 1, threshold 0.25 |
 | `ablation_resolution/1024.json` | the same recipe at 1024 | `runs/exp9_WF`, epoch 4, threshold 0.35 |
 | `ablation_resolution/1536.json` | the same recipe at 1536 | `runs/exp11_S`, epoch 2, threshold 0.35 |
 | `ablation_resolution/R_vs_1024.json`, `R_vs_1536.json` | R ("a") paired with the other resolution ("b") | as above |
@@ -36,10 +36,19 @@ Recipe ablation (`ablation_recipe/`, single seed, re-scored from the existing de
 | `F8F_vs_F8.json` | F8F, + label-swapping flip without class weights (`runs/exp12_F8F`, Exp 12) | F8 |
 | `WF_vs_F8F.json` | WF | F8F |
 
+Other pre-registered analyses (no training; `docs/EXPERIMENT_LOG.md`, 2026-12-02):
+
+| File | What | Script |
+|---|---|---|
+| `junction_oracle.json` | R's maneuvers with its junction flag replaced by the label (four modes) | `scripts/junction_oracle.py` |
+| `junction_audit.json` | blind audit of 300 junction labels (precision per dataset and stratum, R's agreement) | `scripts/score_junction_audit.py` |
+| `crop_pass.json`, `crop_pass_add.json` | a second pass of R on a zoomed window for small lights (union and add-only merge; dropped) | `scripts/evaluate_crop.py` |
+| `errors_by_distance.json` | where R's maneuver errors happen, by size of the deciding light (exploratory) | `scripts/errors_by_distance.py` |
+
 `reproduced/` receives the results of runs retrained with `scripts/reproduce.py`, so that they never overwrite the
 published files.
 
-Seed runs of the publication protocol (`docs/EXPERIMENT_LOG.md`, 2026-11-22) will be written to `seeds/`, one result
-file per run, and `seeds/R_vs_M.json` by `scripts/compare_runs.py` once the three runs of each model exist: per cell,
+Seed runs of the publication protocol (`docs/EXPERIMENT_LOG.md`, 2026-11-22; `scripts/seeds_queue.sh`) will be written to
+`seeds/`, one result file per run (not trained yet), and `seeds/R_vs_M.json` by `scripts/compare_runs.py` once the three runs of each model exist: per cell,
 `paired` (R as "a", M as "b", the run-averaged models, 10,000-draw cluster bootstrap), `a_metrics` / `b_metrics`,
 `a_runs` / `b_runs` (each run's value, mean and standard deviation), and the protocol's `claims`.

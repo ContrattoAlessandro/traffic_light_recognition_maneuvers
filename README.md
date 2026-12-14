@@ -41,7 +41,7 @@ Recipe: input 1280 × 1280, 5 epochs, batch 4 × gradient accumulation 4, lr 1e-
 pictogram and color cross-entropy weighted by n_c^-0.5; a horizontal flip that swaps left and right arrow labels;
 brightness / contrast jitter; no random crop (it can cut out the light that decides a maneuver). The epoch and the
 score threshold are selected on tune splits only (DTLD tune and OpenLane-V2 A / B tune); R is epoch 2 at threshold
-0.35. Inference takes 29 ms per image on an RTX 5070 (bf16, batch 1).
+0.35. Inference takes 29.5 ms per image on an RTX 5070 (network only, bf16, batch 1).
 
 **Traffic rules** (`dtsu/rules.py`), applied to the lights the model assigns to the junction, highest score first:
 - *German convention* (DTLD): an arrow sets the color of its own maneuvers; every other maneuver, the right turn
@@ -179,7 +179,9 @@ R minus the other resolution, paired on the same frames / lights, with cluster-b
 
 Going from 1024 to 1280 raises pictogram recall (mostly right and straight arrows) and lowers False-Go on A val. 1536 scores higher on B val and DTLD test than 1280 at almost twice the latency; R is the highest resolution that runs in about 30 ms.
 
-**Training data.** `scripts/export_training_set.py --sources ...` trains the same recipe on a subset of the sources (e.g. DTLD only, + ATLAS, + OpenLane-V2, + BDD100K), to measure what each dataset contributes.
+**Training data.** `scripts/export_training_set.py --sources ...` exports any subset of the four sources, so the same
+recipe can be trained without one of them. No such leave-one-out run is part of the reported results: the table's
+F7 → F8 step is the only change of training data.
 
 The single-dataset comparison of the factorized head with joint classes on DTLD (Exp 6) and the full decision
 protocols of the steps above are documented in `docs/EXPERIMENT_LOG.md` (Exp 6 to Exp 11); the code of Exp 6 is that
@@ -200,8 +202,8 @@ direction rule, so ground-truth boxes through it reproduce every label.
 - Evaluated by `scripts/evaluate_moves.py`: A val and B val camera only (its native output) and with the lane-topology
   mask, DTLD test under the route labels (German rule) and D*_US test, and the perception cells of R. With
   `--reference runs/R` it pairs R and M frame by frame on the cells of the publication protocol.
-- Several runs of each model (the publication protocol trains R and M with three seeds each) are compared by
-  `scripts/compare_runs.py`: per frame each model is averaged over its runs, R − M is paired on the same frames with
+- Several runs of each model (the publication protocol trains R and M with three seeds each; the extra seeds are
+  queued by `scripts/seeds_queue.sh`) are compared by `scripts/compare_runs.py`: per frame each model is averaged over its runs, R − M is paired on the same frames with
   a cluster-bootstrap 95% CI, and each model is also reported as the mean and standard deviation over its runs.
 
 `scripts/make_examples.py` draws R and M side by side on random frames in and out of distribution
@@ -232,6 +234,9 @@ datasets/
 data/OpenLane-V2/  subset_A, subset_B: info/ and the front camera (scripts/extract_openlane_front.sh)
 ```
 
+**Weights.** The trained runs are not released yet. Until they are, every model has to be trained with the commands
+below; the run folders named in `dtsu/experiments.py` are those of the author's machine.
+
 **Pipeline.** `scripts/reproduce.py` runs any model of the paper from the registry: labels, training set, training
 and evaluation, each step skipped when its output exists (`--dry-run` prints the commands). R takes about 16 h of
 training and 3 h of evaluation on one 12 GB GPU.
@@ -259,9 +264,11 @@ python scripts/run_video.py clip.mp4 --run runs/R --epoch 2 --threshold 0.35 --o
 
 The baseline M: `scripts/export_moves_set.py` writes its joint classes, `scripts/train.py --moves` trains it and
 `scripts/evaluate_moves.py` selects and evaluates it (`--reference` pairs it frame by frame with a factorized run).
-The published M and its seeds were trained with the code of tag `pre-cleanup`; `--moves` makes the same RF-DETR call
-on the same training set (checked file by file, `docs/EXPERIMENT_LOG.md`, 2026-11-22), but has not itself trained a
-published run.
+The published M and its seeds are trained with `tools/train_rfdetr.py` of tag `pre-cleanup`, as the publication
+protocol fixed before the seed runs. `scripts/export_moves_set.py` writes the same training set as that code (checked
+file by file), and `scripts/train.py --moves` builds the same training: the same model constructor, `model.train`
+arguments, train pipeline and callbacks (`docs/EXPERIMENT_LOG.md`, 2026-11-22 and 2026-12-14). `--moves` has not
+itself trained a published run.
 
 R against M over three runs of each (every run first through `evaluate.py` or `evaluate_moves.py`, which select it on
 the tune splits):
@@ -295,10 +302,11 @@ ROS 2 node of the closed-loop evaluation (thesis, chapter 6) is not part of this
 | `dtsu/evaluation.py`, `dtsu/stats.py`, `dtsu/metrics.py`, `dtsu/topology.py` | selection, metrics, matching, bootstraps, the lane-topology prior |
 | `dtsu/experiments.py` | the registry of every model in the paper: recipe, published run, selection, ablation steps |
 | `scripts/` | label building, export, training, evaluation, video, ONNX export; `reproduce.py` runs any model of the registry |
-| `tests/` | unit tests of the rules, labels, metrics, bootstraps, the factorized loss and the registry (no data, no GPU) |
+| `dtsu/junction.py`, `dtsu/crop.py` | the junction oracle and label audit; the crop pass for small lights (dropped) |
+| `tests/` | unit tests of the rules, labels, metrics, bootstraps, the factorized loss, the registry, the junction audit and the crop pass (no data, no GPU) |
 | `deploy/` | the torch-free reference pipeline and the notes of the ONNX hand-off package |
 | `splits/` | the fixed tune / held-out splits (OpenLane-V2 segments, DTLD and ATLAS sessions), and the DTLD frames the manual route review rejects |
-| `annotations/` | blind hand labels of the pictogram of 1,172 OpenLane-V2 val lights |
+| `annotations/` | blind hand labels of the pictogram of 1,172 OpenLane-V2 val lights, and of the junction flag of 300 audited lights |
 | `results/` | evaluation outputs of R, M and the ablations ([`results/README.md`](results/README.md)) |
 | `docs/EXPERIMENT_LOG.md` | the dated research log: every experiment, its design written before its results, and every deviation |
 
@@ -307,15 +315,20 @@ The log documents the path to R, including the experiments that did not work. Th
 
 ## Limitations
 
-- **One training run per ablation row.** R and M have three seeds each (publication protocol); the ablation rows have
-  one, so differences of about one TSS point are within what a second seed could change.
+- **One training run per ablation row.** The publication protocol compares R and M over three seeds each; until
+  those runs exist, every number in this README, R's included, comes from a single run. The ablation rows stay single
+  seed, so differences of about one TSS point are within what a second seed could change.
 - **Map prior on OpenLane-V2.** The junction rule gives every maneuver a color whenever a junction light is seen,
   while a benchmark label is "none" for a maneuver no lane leads to. The headline OpenLane-V2 numbers therefore
   blank such maneuvers with the frame's annotated lane topology (`dtsu/topology.py`), which a camera-only system
   does not have; camera-only numbers are reported next to them.
 - **"Junction" is defined differently by each source:** DTLD's route lamps plus lamps of the same size, OpenLane-V2's
-  lane links. On VZC-TLD, whose relevance is narrower, the precision of the junction call is low.
-- **Small lamps.** Pictograms of lamps under 15 px tall are mostly read as circles at every resolution tried.
+  lane links. On VZC-TLD, whose relevance is narrower, the precision of the junction call is low. A blind audit of
+  300 junction labels (`results/junction_audit.json`) puts their precision at 0.81-0.95 depending on dataset and
+  label; DTLD's size heuristic is the weakest part (0.69 of size-only junction lamps confirmed).
+- **Small lamps.** Pictograms of lamps under 15 px tall are mostly read as circles at every resolution tried. A second
+  pass on a zoomed window (`scripts/evaluate_crop.py`) finds more small lights but reads them worse, and was dropped
+  by its pre-registered rule (`results/crop_pass.json`, `results/crop_pass_add.json`).
 - **Left-hand traffic is not evaluated as such:** the Singapore frames of OpenLane-V2 subset B carry US-convention
   labels, the convention that reproduces the label distribution of Zou et al.
 - **Benchmark size.** The original benchmark is not public; the rebuilt OpenLane-V2 labels keep about 71% as many

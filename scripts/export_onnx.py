@@ -8,7 +8,7 @@ The package (``--out``) holds:
   1x3x1280x1280, opset 17 (TensorRT 8.6 and 10.x). Outputs per query, no threshold and no NMS:
   boxes [1,300,4] cxcywh normalized, score [1,300], picto [1,300,8], color [1,300,3], junction [1,300];
 - ``model_config.json``: the I/O contract and every constant of the pre- and post-processing;
-- ``reference_infer.py``, ``README.md``, ``AGENT_README.md`` (from ``deploy/``): the torch-free reference pipeline,
+- ``reference_infer.py``, ``README.md``, ``MODEL.md`` (from ``deploy/``): the torch-free reference pipeline,
   the hand-off notes and how the model works;
 - ``golden/``: frames with their exact input tensor, raw ONNX outputs and expected maneuver colors;
 - ``parity.json``: ONNX + reference pipeline against the evaluated PyTorch model (bf16, the repository decoder) on
@@ -215,7 +215,7 @@ def main():
                    "the highest-scoring junction round light (circle or unknown), else none; 'other' never sets a maneuver",
            "selection": "epoch and threshold chosen on the tune splits (results/R.json), never on a test set"}
     json.dump(cfg, open(os.path.join(args.out, "model_config.json"), "w"), indent=1)
-    for f in ("reference_infer.py", "README.md", "AGENT_README.md"):
+    for f in ("reference_infer.py", "README.md", "MODEL.md"):
         shutil.copy(os.path.join(ROOT, "deploy", f), os.path.join(args.out, f))
     print("wrote", onnx_path, round(os.path.getsize(onnx_path) / 1e6, 1), "MB", flush=True)
 
