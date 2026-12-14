@@ -111,7 +111,7 @@ All rows are single-seed (seed 0; M is the original, unseeded run). OpenLane-V2 
 
 | Model | Change | Epoch / thr. | TSS A val | TSS B val | TSS DTLD test | False-Go A val | False-Go B val | False-Go DTLD | DTLD pictogram macro | OOD AP | Latency (ms) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| M | baseline: joint maneuver + color classes, data with maneuver labels only | 1 / 0.25 | 0.920 / 0.927 | 0.921 / 0.919 | – | 0.137 / 0.139 | 0.104 / 0.104 | – | – | – | 22 |
+| M | baseline: joint maneuver + color classes, data with maneuver labels only | 1 / 0.25 | 0.920 / 0.927 | 0.921 / 0.919 | – | 0.137 / 0.139 | 0.104 / 0.104 | – | – | 0.671 | 22 |
 | F7 | factorized head, partial labels: DTLD + ATLAS + OpenLane-V2 | 3 / 0.25 | 0.921 / 0.927 | 0.898 / 0.908 | 0.950 | 0.092 / 0.094 | 0.095 / 0.098 | 0.032 | 0.730 | 0.755 | 22 |
 | F8 | + BDD100K train | 3 / 0.45 | 0.934 / 0.941 | 0.902 / 0.909 | 0.951 | 0.101 / 0.103 | 0.148 / 0.148 | 0.034 | 0.727 | 0.806 | 22 |
 | W | + class-weighted cross-entropy (n_c^-0.5) | 1 / 0.25 | 0.912 / 0.921 | 0.924 / 0.927 | 0.951 | 0.139 / 0.141 | 0.097 / 0.097 | 0.031 | 0.736 | 0.809 | 22 |

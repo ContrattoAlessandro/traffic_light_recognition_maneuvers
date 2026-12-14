@@ -2550,3 +2550,55 @@ By distance:
   answers, improving availability. It would barely touch the wrong greens, so it is not the next step for safety.
   The next step is the decoding of large lights near the junction: the "most restrictive color on conflict" rule,
   still to be measured.
+
+## Consistency fixes before publication (2026-12-14, no training)
+
+A review of the repository as a paper's code release found inconsistencies between the code, the README and the state
+of the research. They are fixed on branch `consistency-fixes`; no published number changes.
+
+**Analyses brought onto `main`.** The junction oracle and audit (PR #9) and the crop pass for small lights with the
+error localisation (PR #11), both pre-registered and both finished on 2026-12-02, had been closed without merging, so
+their entries (the two sections above), result files and scripts were missing from `main`. They are merged as they
+were, results unchanged.
+
+**Documentation.**
+- The README stated that R and M have three seeds each. No seed run exists yet (the queue stopped on 2026-11-22 in R
+  seed 1, epoch 1): every number is from one run, and the README now says so. It also says that no weights are
+  released yet.
+- `results/M.json` had no detection cells, so the M row of the ablation table had no OOD AP. They are added from M's
+  box caches written by the current loader on 2026-11-22 (entry "The baseline M back in the repository"; copied from
+  `runs/rfdetr_m_mix/eval_check/` to `runs/rfdetr_m_mix/eval/`). Mean OOD AP of M 0.671 (LISA day 0.743, night 0.520,
+  S2TLD 720p 0.785, 1080p 0.487, VZC-TLD 0.818); BDD100K val 0.641 and ATLAS test 0.642 as in that entry. These are
+  M's own numbers of the single run; the protocol's R-against-M out-of-domain comparison remains the three-seed one.
+- `deploy/AGENT_README.md` is `deploy/MODEL.md`, addressed to any integrator, with the AWSIM outcome of chapter 6.
+- `scripts/seeds_queue.sh` is the seed queue of the publication protocol, versioned (it was in the untracked `runs/`).
+  It now also evaluates M's seeds (the old queue evaluated only R's) and has no machine-specific path. M's seeds are
+  still trained with `tools/train_rfdetr.py` of tag `pre-cleanup`, as the protocol fixed.
+
+**`scripts/train.py --moves` against M's training code.** Static comparison with `tools/train_rfdetr.py` of tag
+`pre-cleanup` (the copy in `runs/pre_cleanup_code` equals the tag up to line endings): the same model constructor
+(`RFDETRMedium(gradient_checkpointing=...)`), the same `model.train` arguments, the same train-pipeline patch
+(`Photometric` at index 1, the assertion against flips and crops, no `FlipSwap` without `--flip-swap`), the same
+callbacks (no factorized head when there are no attribute classes, `SaveEMAEachEpoch`), TF32 on. Only `args.json`
+differs (`moves`, `factorized` instead of `report`). With the training set already checked file by file, `--moves`
+builds M's training; it has still not trained a published run.
+
+**Code (no change to any computation).** One JSON reader and writer (`dtsu/jsonio.py`, files closed, UTF-8) instead of
+24 unclosed `json.load(open(...))`; one parser of `ATLAS_classes.yaml` for ATLAS train and test; the DTLD route labels
+use the arrow moves, lamp states and size ratio of `dtsu.rules` / `dtsu.sources` instead of copies; one attribute
+code (`encode_code` / `decode_code`) for R, M and the evaluation; one image loader and one detection loop in
+`dtsu.model`; `MovesRun` is an `evaluation.Run`; inference takes a device (R could only run on CUDA); the Wilson
+interval and the junction distance of `scripts/errors_by_distance.py` reuse `dtsu.stats` and `dtsu.topology` instead
+of copies.
+
+**Checks.**
+- Labels rebuilt in memory with the new code equal the label files frame by frame: DTLD route and D*_US labels (fit
+  25,635, tune 2,890, test 12,453 frames), DTLD junction test records (12,453), OpenLane-V2 A val (4,806) and B val
+  (6,019). `sources.atlas_test()` (2,828 images, 7,930 lamps) and `sources.atlas_train_frames()` (30,216 images, 65,070
+  lamps) are identical to the old readers' output.
+- Every test image of an ATLAS camera has the same size (front_wide 2592 x 2048, front_medium and front_tele
+  1920 x 1200), so scaling the test boxes by the camera's first image is exact.
+- From the detection caches, the old code reproduces `results/R.json` (880 values), the maneuver cells of
+  `results/M.json` (43 values) and `results/ablation_recipe/F7_vs_M.json` (159 values) exactly, and the new code gives
+  the same files as the old one (883, 290 and 168 values, detection cells included).
+- ruff and the unit tests pass (76 tests).
