@@ -195,9 +195,9 @@ def _image_size(path):
         return im.size
 
 
-def attribute_sets(sets, dtld_test):
+def attribute_sets(sets, dtld_test, perception=True):
     """name -> (items, kind, key, size, records). kind "frame": detections in the frame cache (key = its tag),
-    "box": detections in the box cache (key = dataset)."""
+    "box": detections in the box cache (key = dataset). perception=False: DTLD test, A val and B val only."""
     out = {"DTLD_test": ([{"boxes": torch.tensor([b["box"] for b in r["boxes"]], dtype=torch.float32).reshape(-1, 4),
                            "color": [b["color"] for b in r["boxes"]],
                            "picto": [None if b["picto"] == "unknown" else b["picto"] for b in r["boxes"]],
@@ -214,6 +214,8 @@ def attribute_sets(sets, dtld_test):
                           "picto": [p if p in PICTOGRAMS else None for p in picto],
                           "junction": [bool(b["relevant"]) for b in r["boxes"]], "cluster": r["segment_id"]})
         out[name] = (items, "frame", name, _image_size(recs[0]["image"]), recs)
+    if not perception:
+        return out
     for name, ds in (("ATLAS_test", "atlas"), ("LISA_test", "lisa"), ("BDD_val", "bdd100k"), ("S2TLD", "s2tld"), ("VZC", "vzc")):
         items = []
         for i, it in enumerate(sources.PERCEPTION[ds]()):

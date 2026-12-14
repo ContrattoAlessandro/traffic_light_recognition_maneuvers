@@ -2363,3 +2363,190 @@ R's agreement is on the lights R detects, the label's on all sampled lights. The
   background in training. The recall of J above is among labelled lights and does not include these.
 - **R agrees with the annotator more than the labels do** in the two weakest DTLD strata (`DTLD_J_size` 26 / 34 against
   27 / 39; `DTLD_N_noroute` 17 / 19 against 4 / 22). The model partly averages out the heuristic's errors.
+
+## Small lights: crop pass and the value of sensor pixels (2026-12-02, no training; written before any result)
+
+Issue #10.
+- R misreads small lights. Pictogram macro recall is 0.60 on DTLD lamps under 20 px. In the AWSIM closed loop, R misses
+  lights 80–120 m from the line, and at the line the far lantern's lamp has a radius of about 3 px (thesis, chapter 6).
+- 1536 px input did not recover lamps under 15 px (Exp 10/11).
+- R squeezes every image to 1280 × 1280, so sensor pixels beyond that are discarded before the network. In AWSIM, R
+  already received the native 1920 × 1080 image. A sharper camera alone cannot help, and a tele camera narrows the
+  field of view, which already loses the near lantern at the line.
+
+**Arms** (`scripts/evaluate_crop.py`). R at its selection (epoch 2, threshold 0.35, not reselected), no training:
+- `R`: the published full-frame detections.
+- `R_crop`: `R` plus a second pass on a window of the native image (`dtsu.crop`). The window has half the frame's
+  width and height and the frame's aspect ratio, so 2× zoom with the lamp distorted as in training. Its boxes are
+  mapped back to the frame. Boxes cut by an inner window edge are dropped. The two passes are merged by the usual
+  class-agnostic NMS.
+- `half`: the full frame from the image downscaled by 2 (bicubic): a sensor with half the pixels and the same field
+  of view.
+- `half_crop`: `half` plus the same window cut from the downscaled image.
+
+One window per camera (DTLD, OpenLane-V2 A, B), chosen on its **tune** split only: the position that holds the most
+labelled lights under 20 px entirely, ties to the center. The no-window path reproduces R's cached detections exactly
+(score difference 0.0 on 16 DTLD test images).
+
+**Comparisons**, paired on the same frames / lights, cluster bootstrap:
+- `R_crop − R`: the crop;
+- `half − R`: losing sensor pixels;
+- `half_crop − half`: the crop on the poorer sensor;
+- `R_crop − half_crop`: sensor pixels, given the crop.
+
+Metrics:
+- TSS and False-Go on A val and B val (camera only and with topology) and on DTLD test;
+- pictogram macro recall by lamp height and under 20 px (DTLD test);
+- color and junction accuracy;
+- detection recall of labelled lights by height (0–10, 10–15, 15–20, 20–30, ≥ 30 px).
+
+Latency: network time at batch 1 and batch 2, bf16, RTX 5070.
+
+**Reading, fixed now.**
+- **The crop is recommended** for deployment if all three hold on `R_crop − R`:
+  - the CI of the DTLD pictogram macro difference under 20 px is above 0;
+  - no TSS cell (A val / B val camera only, DTLD test) has its whole CI below −0.01;
+  - no False-Go cell has its whole CI above +0.01.
+
+  It also requires the batch-2 latency to be at most 60 ms (the node publishes at 10 Hz).
+- **Sensor pixels matter** (option 1 supported, provided the crop is used) if, on `R_crop − half_crop`, the CI of the
+  DTLD pictogram macro difference under 20 px or of the detection recall under 15 px is above 0.
+- **A per-light re-classifier (option 3) is considered** only if the crop is recommended and DTLD pictogram macro
+  recall under 20 px stays below 0.70 with it, or if the crop is not recommended.
+- The crop does not change R's published numbers or selection. It is a deployment option reported apart.
+
+### Result of the protocol: the union merge (`results/crop_pass.json`)
+
+Windows chosen on the tune splits (normalized x0, y0, x1, y1): DTLD (0.27, 0.00, 0.77, 0.50), 0.906 of 4,331 small
+tune lights inside; A (0.19, 0.25, 0.69, 0.75), 0.867 of 903; B (0.25, 0.25, 0.75, 0.75), 0.874 of 1,024.
+Latency: batch 1 28.6 ms, batch 2 49.9 ms (within the 60 ms bound).
+
+`R_crop − R` (union):
+
+| Cell | ΔTSS | ΔFalse-Go |
+|---|---|---|
+| A val, camera only | +0.008 [−0.003, +0.021] | −0.017 [−0.061, +0.018] |
+| B val, camera only | +0.003 [−0.003, +0.008] | +0.002 [−0.003, +0.010] |
+| DTLD test | −0.008 [−0.011, −0.005] | +0.006 [+0.001, +0.011] |
+
+- **Detection recall of small lights goes up everywhere.** On DTLD, lights under 10 / 10–15 / 15–20 px gain +0.027,
+  +0.048 and +0.032. On A val, lights under 20 px gain +0.107 to +0.130. On B val, lights under 10 px gain +0.125.
+  All CIs are above 0.
+- **Reading the lights gets worse.** DTLD pictogram macro under 20 px −0.005 [−0.066, +0.043]; 20–30 px −0.045
+  [−0.073, −0.019]; ≥ 30 px −0.024. Junction accuracy DTLD −0.020 [−0.023, −0.017], B val −0.017.
+
+**Reading.** The crop is **not recommended**: the CI of the pictogram difference under 20 px is not above 0. The TSS
+and False-Go conditions hold: no CI lies wholly beyond ±0.01.
+
+**Sensor pixels matter**, given the crop. On `R_crop − half_crop`:
+- DTLD detection recall under 15 px: +0.035 [+0.028, +0.043] (0–10 px) and +0.045 [+0.038, +0.052] (10–15 px);
+- DTLD pictogram macro: +0.043 [+0.033, +0.054];
+- A val False-Go: −0.017 [−0.037, −0.001].
+
+Without the crop, halving the pixels (`half − R`) costs:
+- DTLD pictogram macro −0.047 [−0.058, −0.037];
+- small-light recall −0.014 to −0.018;
+- A val False-Go +0.010 [+0.002, +0.019].
+
+The pictogram rule is not met, so **option 3 is to be considered**.
+
+### Declared after seeing the union's test result: an "add-only" merge
+
+**Diagnosis** (exploratory, on every third DTLD test frame): the lights both passes detect, compared pass by pass.
+
+| Lights | Detected by both | The crop wins the NMS | Pictogram correct (full / crop) | Junction correct (full / crop) |
+|---|---|---|---|---|
+| < 20 px | 1,840 | 39% | 0.893 / 0.839 | 0.924 / 0.762 |
+| ≥ 20 px | 8,336 | 32% | 0.933 / 0.888 | 0.975 / 0.892 |
+
+The crop pass reads the lights worse than the full pass, above all their junction, since it loses the scene context.
+Under the union it still wins a third of the NMS contests. Its only useful contribution is the lights the full pass
+does not find.
+
+**Variant** (`dtsu.crop.merge(mode="add")`):
+- the full pass keeps every light it finds above the threshold, with its attributes;
+- a crop detection above the threshold is added only if no such full-pass detection overlaps it (center criterion);
+- the windows, the threshold (0.35) and the arms are unchanged.
+
+**Rule, fixed before its numbers.**
+- `add` is carried to the test sets only if its tune mean TSS is at least R's. The tune mean is the selection
+  criterion of `dtsu.evaluation.select`: the mean of DTLD tune TSS and of A tune and B tune TSS with the topology mask,
+  at threshold 0.35.
+- If `add` is carried, the protocol's reading above applies to it unchanged. It is reported as a post-hoc variant.
+- If `add` is not carried, the crop is dropped.
+
+### Result of the add-only merge (`results/crop_pass_add.json`)
+
+Tune mean TSS at threshold 0.35:
+
+| Arm | DTLD tune | A tune | B tune | Mean |
+|---|---|---|---|---|
+| R | 0.9509 | 0.9514 | 0.9142 | **0.9388** |
+| union | 0.9429 | 0.9432 | 0.9118 | 0.9326 |
+| add | 0.9511 | 0.9473 | 0.9111 | 0.9365 |
+
+**Reading, by the declared rule.** `add` is below R on the tune mean (0.9365 < 0.9388), so it is **not carried** to the
+test sets and **the crop is dropped**. The union is also below R on tune, consistent with its test result.
+
+*Descriptive only, not a result* (the script scored the test sets in the same run):
+- `add` leaves every attribute of the detected lights unchanged and raises small-light recall: DTLD +0.021 to +0.037
+  under 20 px, A val +0.107 to +0.130.
+- Its maneuver cells: A val TSS +0.004 [−0.002, +0.014] and False-Go −0.021 [−0.060, +0.005]; B val and DTLD
+  unchanged (within ±0.001).
+- On tune, the added lights cost A tune 0.004 and B tune 0.003. They carry the crop's junction call, which is the
+  weak attribute without context.
+
+**What the two merges show together.**
+- The crop finds lights the full pass misses, but R reads them badly without the scene: junction above all, and
+  pictogram too.
+- A sharper sensor only pays off through such a second look (`R_crop − half_crop`), and that second look does not
+  improve the maneuvers. For AWSIM, where R already gets 1920 × 1080 and squeezes it to 1280, no camera change is
+  recommended on this evidence. A tele camera would also lose the near lantern at the line.
+
+**Option 3** (a re-classifier of the pictogram) is still open by the protocol's rule. The diagnosis bears on it: R
+reads small lights from a zoomed, context-free view *worse* than from the full frame (0.839 against 0.893 on lights
+both passes see). That view is outside R's training distribution, though, so it does not decide whether a model
+trained on crops would do better. A re-classifier would have to:
+- keep the full pass's junction and change only the pictogram (and the color);
+- beat 0.70 pictogram macro recall under 20 px on DTLD test (R: 0.602).
+
+### Where R's maneuver errors happen (exploratory, `scripts/errors_by_distance.py`, `results/errors_by_distance.json`)
+
+R at its selection, from its cache (A val / B val camera only, DTLD test junction rule). Frames are binned two ways:
+- OpenLane-V2: by the distance to the stop line ahead, from the lane topology (no kept frame is beyond 50 m, the
+  annotation range);
+- every set: by the height of the largest labelled junction light.
+
+False-Go is split into two parts:
+- **active**: R predicts green or yellow on a red;
+- **miss**: R predicts "none". The benchmark counts this as go, but the Autoware node publishes UNKNOWN, i.e. stop.
+
+Wilson intervals are over cells, descriptive.
+
+| Set | Largest junction light | Stop cells | False-Go | Active False-Go | Share of active False-Go |
+|---|---|---|---|---|---|
+| A val | < 15 px | 124 | 0.516 | 0.081 [0.044, 0.142] | 0.19 |
+| A val | 15–20 px | 116 | 0.086 | 0.069 [0.035, 0.130] | 0.15 |
+| A val | ≥ 20 px | 1,139 | 0.044 | 0.031 | 0.66 |
+| B val | < 20 px | 155 | 0.123 | 0.052 | 0.38 |
+| B val | ≥ 20 px | 1,187 | 0.098 | 0.011 | 0.62 |
+| DTLD test | < 20 px | 526 | 0.061 | 0.026 | 0.08 |
+| DTLD test | ≥ 20 px | 10,715 | 0.028 | 0.016 | 0.92 |
+
+By distance:
+- On A val, 0.53 of active False-Go lies within 15 m of the line, with rates 0.045 at 0–15 m, 0.032 at 15–30 m and
+  0.026 at 30–50 m.
+- On B val, 0.38 lies within 15 m and 0.24 at 30–50 m.
+
+**Reading.**
+- **Small lights mainly cause misses, not wrong greens.** In A val frames whose largest junction light is under
+  15 px, False-Go is 0.516, but the active part only 0.081. In deployment a miss means UNKNOWN, a stop: it costs
+  availability (False-Stop, stalls, as at the line in AWSIM), not safety.
+- **Most wrong greens come from lights of 20 px and more:** 0.66 of active False-Go on A val, 0.62 on B val, 0.92 on
+  DTLD test. These are concentrated near the line, the zone where the decision matters. That is where the rule picks
+  the wrong one of several readable lights ("decoder chose another light", Exp 7), not where small lights are
+  misread.
+- **Consequence for issue #10.** A better reader of small lights (option 3) would mostly turn misses into right
+  answers, improving availability. It would barely touch the wrong greens, so it is not the next step for safety.
+  The next step is the decoding of large lights near the junction: the "most restrictive color on conflict" rule,
+  still to be measured.
