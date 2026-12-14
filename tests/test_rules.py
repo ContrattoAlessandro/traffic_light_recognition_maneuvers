@@ -43,7 +43,7 @@ def test_apply_topology():
 
 
 def test_ground_truth():
-    b = lambda p, c, j=True: {"picto": p, "color": c, "junction": j}  # noqa: E731
+    b = lambda p, c, j=True: {"picto": p, "color": c, "junction": j}
     assert ground_truth([b("circle", "red"), b("arrow_left", "green")]) == ({"straight": "red", "left": "green", "right": "red"}, None)
     assert ground_truth([b("circle", "red"), b("circle", "green")]) == (None, "circles disagree")
     assert ground_truth([b("arrow_left", "red"), b("arrow_left", "green")]) == (None, "arrows disagree")

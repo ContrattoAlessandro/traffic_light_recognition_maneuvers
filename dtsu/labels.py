@@ -35,6 +35,7 @@ import os
 import numpy as np
 
 from . import DIRECTIONS, color_to_pass
+from .jsonio import read_json
 
 FRONT_CAMERAS = ("ring_front_center", "CAM_FRONT")  # subset_A (Argoverse 2), subset_B (nuScenes)
 LIGHT_COLORS = {1: "red", 2: "green", 3: "yellow"}  # traffic_element attribute -> color
@@ -52,7 +53,7 @@ TRAVERSE_M = 30.0  # approach lanes ending at most this far behind the ego still
 MAX_HOPS = 4
 
 
-def _heading(points, at_end):
+def heading(points, at_end):
     """Heading in degrees of a polyline near its start or end, from ~10% of its points."""
     k = max(2, len(points) // 10)
     seg = points[-k:] if at_end else points[:k]
@@ -60,12 +61,13 @@ def _heading(points, at_end):
     return float(np.degrees(np.arctan2(v[1], v[0])))
 
 
-def _wrap(deg):
+def wrap_deg(deg):
+    """An angle in degrees wrapped to [-180, 180)."""
     return (deg + 180.0) % 360.0 - 180.0
 
 
 def classify_turn(points):
-    turn = _wrap(_heading(points, True) - _heading(points, False))
+    turn = wrap_deg(heading(points, True) - heading(points, False))
     if abs(turn) < STRAIGHT_DEG:
         return "straight"
     if abs(turn) > UTURN_DEG:
@@ -120,11 +122,11 @@ def build_frame(info):
         if stop_x is None:
             stop_x = pts[-1, 0]
         # connectors are judged by their entry heading, other lanes by their end heading
-        heading = _heading(pts, at_end=not lanes[i]["connector"])
+        h = heading(pts, at_end=not lanes[i]["connector"])
         lane_info[i] = {
             "moves": moves or {"generic"},
             "stop_x": float(stop_x),
-            "aligned": abs(_wrap(heading)) < ALIGNED_DEG,
+            "aligned": abs(wrap_deg(h)) < ALIGNED_DEG,
             "ahead": pts[-1, 0] > AHEAD_X,
         }
 
@@ -210,7 +212,7 @@ def traffic_side_vote(lanes):
         if l["connector"]:
             continue
         near = pts[(np.abs(pts[:, 0]) < 20) & (np.abs(pts[:, 1]) < 15)]
-        if len(near) >= 2 and abs(_wrap(_heading(pts, at_end=False))) > 150:
+        if len(near) >= 2 and abs(wrap_deg(heading(pts, at_end=False))) > 150:
             votes.append(np.sign(near[:, 1].mean()))
     return int(np.sign(sum(votes))) if votes else 0
 
@@ -222,7 +224,7 @@ def keep(rec):
 
 def iter_info_files(root, split, data_dict=None):
     if data_dict:
-        segments = json.load(open(data_dict))[split]
+        segments = read_json(data_dict)[split]
         for seg, frames in sorted(segments.items()):
             for f in frames:
                 yield os.path.join(root, split, seg, "info", f)

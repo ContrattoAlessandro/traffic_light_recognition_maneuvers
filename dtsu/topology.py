@@ -3,12 +3,12 @@
 This is a map prior: it uses the annotated lane centerlines of the frame, which a camera-only system does not
 have. ``dtsu.rules.apply_topology`` blanks the maneuvers no lane of the ego approach leads to.
 """
-import json
 import os
 
 import numpy as np
 
-from .labels import AHEAD_X, ALIGNED_DEG, SAME_JUNCTION_M, _heading, _wrap, lane_movements
+from .jsonio import read_json
+from .labels import AHEAD_X, ALIGNED_DEG, SAME_JUNCTION_M, heading, lane_movements, wrap_deg
 
 
 def info_path(record):
@@ -18,23 +18,29 @@ def info_path(record):
     return os.path.join(record["root"], os.path.splitext(p)[0] + ".json")
 
 
-def approach_moves(path):
-    """Maneuvers reachable from the ego approach at the nearest junction; None if no junction is ahead."""
-    ann = json.load(open(path))["annotation"]
+def approach(path):
+    """(maneuvers reachable from the ego approach at the nearest junction, x of that junction's start in metres), or
+    (None, None) if no junction is ahead."""
+    ann = read_json(path)["annotation"]
     lanes = [{"pts": np.asarray(l["points"], dtype=np.float64), "connector": bool(l.get("is_intersection_or_connector", False))}
              for l in ann["lane_centerline"]]
     n = len(lanes)
     lclc = np.asarray(ann["topology_lclc"], dtype=np.int64).reshape(n, n) if n else np.zeros((0, 0), int)
     cands = []
     for i, l in enumerate(lanes):
-        if abs(_wrap(_heading(l["pts"], at_end=not l["connector"]))) < ALIGNED_DEG and l["pts"][-1, 0] > AHEAD_X:
+        if abs(wrap_deg(heading(l["pts"], at_end=not l["connector"]))) < ALIGNED_DEG and l["pts"][-1, 0] > AHEAD_X:
             moves, stop = lane_movements(i, lanes, lclc)
             if moves:
                 cands.append((stop, moves))
     if not cands:
-        return None
+        return None, None
     near = min(s for s, _ in cands)
-    return set().union(*(m for s, m in cands if s <= near + SAME_JUNCTION_M))
+    return set().union(*(m for s, m in cands if s <= near + SAME_JUNCTION_M)), near
+
+
+def approach_moves(path):
+    """Maneuvers reachable from the ego approach at the nearest junction; None if no junction is ahead."""
+    return approach(path)[0]
 
 
 def topology_masks(records):

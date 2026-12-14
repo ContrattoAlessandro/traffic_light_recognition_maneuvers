@@ -1,8 +1,8 @@
 # R, the traffic-light model: how it works (read this first)
 
-This file is for the engineer or coding agent who integrates R into Autoware and AWSIM on the Linux machine. It
-explains what the model computes, how it was trained, what its outputs mean, how they become a stop / go decision
-per maneuver, and where it fails. Read it before writing any code. Then read:
+This file is for anyone who integrates R into a driving stack such as Autoware (simulated in AWSIM). It explains
+what the model computes, how it was trained, what its outputs mean, how they become a stop / go decision per
+maneuver, and where it fails. Read it before writing any code. Then read:
 
 1. `README.md`: the package, the first checks, the exact pipeline to reproduce, and what the ROS 2 side must do;
 2. `model_config.json`: every constant (input size, mean / std, class orders, thresholds);
@@ -149,8 +149,10 @@ measured yet.
 - **Small, distant lamps.** Pictograms under 15 px are read correctly about half the time. On the AWSIM clip used for
   `golden/` (a 920 x 900 crop of the simulator window), the median junction lamp was 16.7 px tall, and 40% were under
   15 px. A higher-resolution camera image helps.
-- **Simulation domain.** R has never seen rendered images. The AWSIM frames in `golden/` are decoded sensibly, but
-  no AWSIM accuracy has been measured.
+- **Simulation domain.** R has never seen rendered images. In the closed-loop benchmark of the thesis (chapter 6,
+  AWSIM, 10 runs per arm) R was not non-inferior to Autoware's map-based recognition: it crossed on red in 27 of 110
+  approaches against 0 of 95. Most errors were greens read from pedestrian signals or other approaches, and reds
+  recognised late.
 - **Lane-specific lights.** The rule takes the highest-scoring round light of the whole junction. Where different
   lanes have different circle colors, it can take the wrong one. In the US data this "another light decided" error
   is a large share of False-Go.
@@ -166,8 +168,11 @@ All of this is on the Autoware side; `README.md` section 5 lists the ROS 2 inter
   green only after several consistent frames.
 - **A stated policy for `none`:** publish UNKNOWN (Autoware stops) or omit the group (it may be treated as
   passable). This is a safety decision and must be written down.
-- **Logging** of R's per-frame maneuver colors next to Autoware's ground-truth signal state, for the KPI comparison
-  of baseline Autoware, R, and an oracle.
+- **Logging** of R's per-frame maneuver colors next to Autoware's ground-truth signal state, to compare R with
+  Autoware's own recognition on the same approaches.
+- **Every regulatory element of a shared lantern:** Autoware's planner can look a signal up through the regulatory
+  element of another lane that shares the lantern, so a camera-only source must publish the state on all of them
+  (`README.md`, section 5).
 
 ## 9. How to check an integration
 

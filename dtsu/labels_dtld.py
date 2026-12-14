@@ -2,7 +2,8 @@
 
 DTLD marks a lamp ``relevant`` when it serves the driven route, which itself is not annotated. The lamps serving each
 possible route are re-derived from the front-facing vehicle lamps of the ego intersection: the relevant lamps plus
-non-relevant ones at least SIZE_RATIO x the median relevant height.
+non-relevant ones at least JUNCTION_RATIO x the median relevant height (the ratio of the junction labels of R,
+``dtsu.sources``).
 - A route with its own arrow is served by that arrow (an annotated relevant arrow first). Circles stay with it only if
   the annotator used one of those arrows; otherwise they serve another route.
 - A route without an arrow is served by the circles (annotated relevant ones first).
@@ -17,19 +18,17 @@ D*_US (``to_openlane_protocol``): the same per-lamp moves through the OpenLane-V
 right only from a dedicated right signal; the most specific lamps win; lamps without a color are ignored).
 """
 import collections
-import json
 import os
 import statistics
 
 from . import DIRECTIONS, color_to_pass
+from .jsonio import read_json
 from .labels import assign_directions
 from .paths import DATASETS, LABELS, SPLITS
+from .rules import ARROW_MOVES, STATE
+from .sources import JUNCTION_RATIO
 
-ARROW_ROUTES = {"arrow_left": {"left"}, "arrow_right": {"right"}, "arrow_straight": {"straight"},
-                "arrow_straight_left": {"straight", "left"}}
-VEHICLE_PICS = set(ARROW_ROUTES) | {"circle"}
-STATE_COLOR = {"red": "red", "red_yellow": "red", "yellow": "yellow", "green": "green"}
-SIZE_RATIO = 0.6
+VEHICLE_PICS = set(ARROW_MOVES) | {"circle"}
 
 
 def vehicle_group(labels):
@@ -39,14 +38,14 @@ def vehicle_group(labels):
     if not rel:
         return [], []
     h_ref = statistics.median(l["h"] for l in rel)
-    nrel = [l for l in front if l["attributes"]["relevance"] != "relevant" and l["h"] >= SIZE_RATIO * h_ref]
+    nrel = [l for l in front if l["attributes"]["relevance"] != "relevant" and l["h"] >= JUNCTION_RATIO * h_ref]
     return rel, nrel
 
 
 def serving(route, rel, nrel):
     """Lamps serving one route."""
     group = rel + nrel
-    arrows = [l for l in group if route in ARROW_ROUTES.get(l["attributes"]["pictogram"], ())]
+    arrows = [l for l in group if route in ARROW_MOVES.get(l["attributes"]["pictogram"], ())]
     arrows = [l for l in arrows if l in rel] or arrows
     circles = [l for l in group if l["attributes"]["pictogram"] == "circle"]
     if arrows:
@@ -63,7 +62,7 @@ def build_frame(im, image, rule_ok=None):
     conflict, unknown = [], []
 
     def resolve(d, ls):
-        colors = {STATE_COLOR[l["attributes"]["state"]] for l in ls if l["attributes"]["state"] in STATE_COLOR}
+        colors = {STATE[l["attributes"]["state"]] for l in ls if l["attributes"]["state"] in STATE}
         if len(colors) > 1:
             conflict.append(d)
         elif not colors:
@@ -83,12 +82,12 @@ def build_frame(im, image, rule_ok=None):
     for r, ls in lamps.items():
         for l in ls:
             moves[l["unique_id"]].add(r)
-    boxes = [{"box": [l["x"], l["y"], l["x"] + l["w"], l["y"] + l["h"]], "color": STATE_COLOR[l["attributes"]["state"]],
+    boxes = [{"box": [l["x"], l["y"], l["x"] + l["w"], l["y"] + l["h"]], "color": STATE[l["attributes"]["state"]],
               "relevant": l["unique_id"] in moves, "moves": sorted(moves.get(l["unique_id"], ()))}
              for l in im["labels"]
              if l["attributes"]["direction"] == "front" and l["attributes"]["pictogram"] in VEHICLE_PICS
-             and l["attributes"]["state"] in STATE_COLOR]
-    path = im["image_path"].replace("\\", "/").lstrip("./")
+             and l["attributes"]["state"] in STATE]
+    path = im["image_path"].replace("\\", "/").removeprefix("./")
     rec = {"segment_id": "/".join(path.split("/")[:-1]), "timestamp": str(im["time_stamp"]), "image": image,
            "boxes": boxes, "n_relevant_lights": len(moves), "color": color,
            "pass": {d: color_to_pass(color[d]) for d in DIRECTIONS},
@@ -113,10 +112,10 @@ def to_openlane_protocol(rec):
 def route_records(split):
     """Every frame of a DTLD split (train or test) as a route-label record, in the order of DTLD's own label file."""
     raw, jpg = os.path.join(DATASETS, "DTLD", "v2.0"), os.path.join(DATASETS, "DTLD_jpg", split)
-    review = json.load(open(os.path.join(SPLITS, "dtld_route_review.json")))
+    review = read_json(os.path.join(SPLITS, "dtld_route_review.json"))
     bad = set(review["rule_mismatch"][split])
     out = []
-    for im in json.load(open(os.path.join(raw, f"DTLD_{split}.json")))["images"]:
+    for im in read_json(os.path.join(raw, f"DTLD_{split}.json"))["images"]:
         stem = os.path.basename(im["image_path"].replace("\\", "/")).rsplit(".", 1)[0]
         out.append(build_frame(im, os.path.abspath(os.path.join(jpg, stem + ".jpg")), False if stem in bad else None))
     return out

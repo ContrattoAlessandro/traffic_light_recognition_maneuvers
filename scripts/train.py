@@ -33,6 +33,7 @@ from pytorch_lightning import Callback
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu import factorized  # noqa: E402
+from dtsu.jsonio import read_json  # noqa: E402
 from dtsu.rules import UNKNOWN, parse  # noqa: E402
 
 VARIANTS = ("RFDETRNano", "RFDETRSmall", "RFDETRMedium", "RFDETRLarge")
@@ -145,7 +146,7 @@ def patch_rfdetr(out_dir, class_names, class_weights=None, flip_perm=None, stop_
 def train_counts(dataset_dir, classes, perm=None):
     """Pictogram and color box counts of train/ (labelled boxes only); with the flip permutation, the expected
     counts after a flip with p = 0.5 (half of each class moves to its mirror)."""
-    coco_json = json.load(open(os.path.join(dataset_dir, "train", "_annotations.coco.json")))
+    coco_json = read_json(os.path.join(dataset_dir, "train", "_annotations.coco.json"))
     n = collections.Counter(a["category_id"] for a in coco_json["annotations"])
     if perm is not None:
         flipped = collections.Counter()
@@ -189,7 +190,7 @@ def main():
     torch.backends.cudnn.allow_tf32 = True
     if args.moves and (args.flip_swap or args.class_weights is not None):
         ap.error("--moves takes neither --flip-swap nor --class-weights")
-    classes = None if args.moves else json.load(open(os.path.join(args.dataset_dir, "class_names.json")))
+    classes = None if args.moves else read_json(os.path.join(args.dataset_dir, "class_names.json"))
     weights, perm, info = None, None, {"factorized": not args.moves}
     if args.flip_swap:
         classes, perm = factorized.mirror_classes(classes)

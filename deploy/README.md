@@ -22,7 +22,7 @@ use the HD map to find or select lights.
 
 | File | What it is |
 |---|---|
-| `AGENT_README.md` | how the model works: outputs, the junction concept, the rule, training, accuracy, weak points |
+| `MODEL.md` | how the model works: outputs, the junction concept, the rule, training, accuracy, weak points |
 | `r_1280_opset17.onnx` | R in float32, static input `image` [1, 3, 1280, 1280], opset 17 (TensorRT 8.6 and 10.x) |
 | `model_config.json` | the I/O contract: every constant below, class orders, the checkpoint's sha256 |
 | `reference_infer.py` | the reference pipeline in numpy + onnxruntime (no torch): preprocessing, post-processing, rule |

@@ -2212,3 +2212,393 @@ Two side effects of a step, now stated in the README:
 Already declared: M → F7 changes head, data, epochs, seed and the selection rule; S was trained with another batch
 split and resumed. Not provable from the repository: F7 was trained (2026-11-07 13:04) before the commit holding its
 code (938b6d2, 22:40 the same day); its configuration, head sizes and log line match F8.
+
+## Junction oracle and label audit (2026-12-02, no training; audit protocol written before any label)
+
+Issue #8. R decides each maneuver from the lights it assigns to the junction. The junction labels are heuristic: on DTLD
+a lamp is junction if it serves the driven route or is another vehicle lamp at least 0.6 × the median route-lamp height
+(`JUNCTION_RATIO`); on OpenLane-V2 if `topology_lcte` links it to a lane heading the ego's way at the nearest junction.
+R's junction accuracy (0.960 on DTLD test) measures agreement with these labels, not their correctness. Two questions:
+how much of R's maneuver error the junction prediction explains (oracle), and how good the labels are (audit).
+
+### Part 1: junction oracle (`scripts/junction_oracle.py`, `results/junction_oracle.json`)
+
+R's cached detections (`runs/exp10_eval/R`, epoch 2, threshold 0.35), after threshold and NMS. The predicted junction
+flag of every detection matching a labelled light (center criterion) is replaced by its label, then the maneuvers are
+decoded and scored exactly as in `dtsu.evaluation` (R's own numbers reproduce `results/R.json`). Modes:
+`fix_missed` (labelled-J lights set to J), `fix_false` (labelled-N lights set to N), `matched` (both),
+`matched_drop_unmatched` (both, and detections matching no labelled light set to N). Paired with R on the same frames,
+segment / session cluster bootstrap, 10,000 draws.
+
+Junction calls of R on the matched lights (label → prediction): A val JJ 4,496, JN 67, NJ 164, NN 1,204; B val JJ
+3,339, JN 264, NJ 363, NN 1,906; DTLD test JJ 27,585, JN 424, NJ 609, NN 12,844.
+
+| Cell | R TSS / False-Go | `fix_missed` ΔTSS, ΔFalse-Go | `fix_false` ΔTSS, ΔFalse-Go | `matched` ΔTSS, ΔFalse-Go |
+|---|---|---|---|---|
+| A val, camera only | 0.927 / 0.090 | +0.002 [+0.001, +0.003], −0.008 [−0.015, −0.002] | +0.004 [−0.002, +0.010], −0.005 [−0.013, +0.000] | +0.007 [+0.003, +0.013], −0.013 [−0.025, −0.005] |
+| A val, + topology | 0.937 / 0.091 | +0.002 [+0.001, +0.003], −0.008 [−0.015, −0.002] | +0.004 [−0.002, +0.010], −0.005 [−0.013, +0.000] | +0.007 [+0.003, +0.013], −0.013 [−0.025, −0.005] |
+| B val, camera only | 0.913 / 0.105 | +0.008 [+0.001, +0.018], −0.021 [−0.056, −0.001] | −0.017 [−0.061, +0.008], +0.061 [+0.000, +0.192] | −0.009 [−0.056, +0.021], +0.040 [−0.046, +0.174] |
+| B val, + topology | 0.918 / 0.106 | +0.008 [+0.001, +0.019], −0.021 [−0.056, −0.001] | −0.019 [−0.063, +0.006], +0.061 [+0.000, +0.192] | −0.010 [−0.056, +0.019], +0.040 [−0.046, +0.174] |
+| DTLD test | 0.955 / 0.031 | +0.002 [+0.001, +0.004], −0.003 [−0.006, −0.001] | +0.004 [+0.002, +0.005], +0.001 [−0.000, +0.002] | +0.006 [+0.004, +0.008], −0.003 [−0.006, −0.001] |
+
+`matched_drop_unmatched` is within ±0.004 TSS of `matched` everywhere.
+
+*Reading.*
+- **A val and DTLD test:** a junction head that agrees with the labels on every detected light would add at most
+  +0.006 to +0.007 TSS, and lower False-Go by 0.003 (DTLD) to 0.013 (A val). Against these labels, the junction
+  prediction is a minor part of R's error. The rest comes from detection, color, pictogram and the choice between
+  junction lights.
+- **B val goes the other way.** Replacing R's J calls on labelled-N lights by N (`fix_false`) raises False-Go by 0.061
+  (CI from 0.000 to +0.192: a few segments carry it). So R's "wrong" junction calls on labelled-N lights often give
+  the right maneuver. There are two explanations, which the oracle cannot separate:
+  - the B val N labels are wrong on lights that do govern the ego approach (missing `topology_lcte` links);
+  - those lights stand in for a labelled-J light R does not detect, with the same color.
+
+  The audit's `B_N` stratum and R's agreement with the annotator on it decide between the two.
+
+### Part 2: blind audit of the junction labels (`scripts/make_junction_pool.py`, `scripts/score_junction_audit.py`)
+
+**Pool** (seed 0, `data/annotation/junction_v1`, 315 items on 300 frames). In every stratum, a simple random sample of
+lights, at most one per frame:
+
+| Stratum | Population | Sampled |
+|---|---|---|
+| `DTLD_J_route`: J, served route (DTLD test) | 25,852 | 35 |
+| `DTLD_J_size`: J only by the size heuristic | 6,017 | 40 |
+| `DTLD_N`: N, frame with route lamps | 10,422 | 35 |
+| `DTLD_N_noroute`: N, frame without route lamps | 579 | 25 |
+| `A_J` / `A_N` (OpenLane-V2 A val, kept frames) | 4,823 / 1,814 | 35 / 35 |
+| `B_J` / `B_N` (B val, kept frames) | 3,942 / 2,817 | 35 / 40 |
+| `R_unlabelled_J`: R junction detections matching no labelled light (3 sets) | 1,797 | 20 |
+
+DTLD pedestrian, bicycle and tram lamps ("other") are left out, since they are never junction by definition. 19% of DTLD
+test J labels (6,017 of 31,869) come only from the size heuristic. 15 items (5%) are repeated under new ids for
+self-agreement. SHA-256 of `key.jsonl`, fixed before any answer: `453490e4f7a7114e2fd5c5b97a2be067fe0cbb79c973e9e994ba6f610699ae77`.
+
+**Blinding.** The annotator page (`scripts/junction_annotator.html`, built into the pool folder) shows each light in
+shuffled order: whole frame, context crop and close-up. It never shows the label, the stratum, the dataset or R's
+call. Question: does the light govern the ego vehicle's approach at the junction it is entering (or crossing)?
+Answers: J, N, not a vehicle signal (counted as N), unclear (left out). The definition matches the attribute's: any
+vehicle signal of that junction for the ego's road and direction, including the turn-lane heads of the same approach.
+The page states the guidelines. The key and the population counts are copied to `annotations/` with the answers
+(`junction_audit_v1*.json*`) only after labelling.
+
+**Estimates.**
+- Per stratum: the share of labels the annotator confirms, Wilson 95% CI.
+- Per dataset: stratum-weighted precision of J and of N labels and recall of J labels (Beta-posterior intervals,
+  `dtsu.junction.audit_estimates`). DTLD's recall of J is among labelled lights only. The share of unlabelled
+  junction lights is estimated only for those R detects (`R_unlabelled_J`).
+- On the same lights, the share of R's calls the annotator confirms, against the share of labels.
+- Self-agreement: Cohen's kappa.
+
+The scorer is tested on synthetic answers with known label quality (`tests/test_junction.py`).
+
+**Reading, fixed now.**
+- A dataset's labels are **good** if precision of J and of N are both ≥ 0.90 with lower bounds ≥ 0.85. They are
+  **poor** if either point estimate is < 0.80. Otherwise they are **intermediate**.
+- The B val oracle result is **label noise** if `B_N` is confirmed in < 0.80 of answers and R agrees with the
+  annotator on `B_N` more often than the label does. Otherwise it is **substitution** (R's extra J lights stand in
+  for missed ones).
+- The DTLD size heuristic is **kept** if `DTLD_J_size` is confirmed in ≥ 0.85 of answers, and **questioned** if its
+  confirmed share is < 0.85. In that case, a route-only junction label (size-only lamps unlabelled, "?") becomes a
+  candidate change, to be tested as its own ablation.
+- A stratum with more than 25% "unclear" answers is reported as not assessable.
+- Self-agreement kappa < 0.6 makes every reading above provisional.
+- No model is retrained or reselected as a consequence of this audit within the publication protocol. A
+  pseudo-labelling or teacher model for the junction is considered only if a dataset's labels are **poor** and R
+  agrees with the annotator better than the labels do. In any other case the junction supervision stays as it is.
+
+### Audit result (2026-12-02, `results/junction_audit.json`)
+
+All 315 items answered by one annotator (the author). The pool key matches the registered SHA-256. In the copy committed
+to `annotations/junction_audit_v1_key.jsonl`, the `image` field is relative to the dataset root (OpenLane-V2/…,
+DTLD_jpg/…) instead of a local absolute path; nothing else changed. Self-agreement on the 15 repeats: 12 of 15, kappa 0.66 (≥ 0.6, so the
+readings are not provisional). Two of the three disagreements are `DTLD_J_size` lamps (N, then J).
+
+| Stratum | Answers (J / N / not a vehicle signal / unclear) | Label confirmed | R's call confirmed (lights R detects) |
+|---|---|---|---|
+| `DTLD_J_route` | 34 / 1 / 0 / 0 | 34 / 35 = 0.97 | 33 / 34 |
+| `DTLD_J_size` | 27 / 12 / 0 / 1 | 27 / 39 = **0.69** [0.54, 0.81] | 26 / 34 |
+| `DTLD_N` | 2 / 32 / 1 / 0 | 33 / 35 = 0.94 | 14 / 14 |
+| `DTLD_N_noroute` | 18 / 4 / 0 / 3 | 4 / 22 = **0.18** | 17 / 19 |
+| `A_J` | 34 / 1 / 0 / 0 | 34 / 35 = 0.97 | 33 / 34 |
+| `A_N` | 3 / 5 / **27** / 0 | 32 / 35 = 0.91 | 25 / 26 |
+| `B_J` | 32 / 3 / 0 / 0 | 32 / 35 = 0.91 | 27 / 32 |
+| `B_N` | 7 / 21 / 12 / 0 | 33 / 40 = 0.83 [0.68, 0.91] | 32 / 35 |
+| `R_unlabelled_J` | 14 / 4 / 0 / 2 | annotator calls J: 14 / 18 = 0.78 | – |
+
+Stratum-weighted estimates (Beta-posterior 95% intervals):
+
+| Dataset | Precision of J labels | Precision of N labels | Recall of J (among labelled lights) | Label / R agreement with the annotator |
+|---|---|---|---|---|
+| DTLD test | 0.90 [0.82, 0.95] | 0.89 [0.78, 0.94] | 0.96 [0.92, 0.98] | 0.915 / 0.948 |
+| A val | 0.95 [0.86, 0.99] | 0.90 [0.77, 0.97] | 0.96 [0.92, 0.99] | 0.956 / 0.968 |
+| B val | 0.90 [0.78, 0.97] | 0.81 [0.68, 0.91] | 0.87 [0.79, 0.94] | 0.877 / 0.873 |
+
+R's agreement is on the lights R detects, the label's on all sampled lights. The two are not on identical sets.
+
+**Reading, by the rules fixed before labelling.**
+- **Labels: intermediate in all three datasets.** None reaches "good": precision of N is below 0.90 everywhere, and
+  DTLD's J lower bound is 0.82. None is "poor": no point estimate is below 0.80.
+- **B val oracle: substitution, by the rule.** `B_N` is confirmed in 0.83 of answers, not below 0.80. Descriptively,
+  label noise also contributes. On `B_N`, R agrees with the annotator in 32 of 35 lights against the label's 33 of
+  40, and R called J on 6 of the 7 `B_N` lights the annotator calls J. The oracle's B val result is therefore not
+  evidence that R's junction head is worse than its labels.
+- **DTLD size heuristic: questioned.** 0.69 of size-only J lamps are confirmed, below 0.85. A route-only junction
+  label (size-only lamps unlabelled, "?") becomes a candidate change, to be tested as its own ablation, outside the
+  publication protocol.
+- No stratum has more than 25% unclear answers (the highest is `DTLD_N_noroute`, 3 of 25).
+- **No pseudo-labelling or teacher model.** No dataset is poor. The junction supervision stays as it is for R.
+
+**Not in the pre-registered rules, descriptive.**
+- **DTLD frames without any route lamp:** their N lamps are mostly J for the annotator (18 of 22). These frames have
+  no route-relevance label, not a junction-free scene. It concerns 579 lamps (5% of DTLD test N labels).
+- **OpenLane-V2 labels pedestrian signals as traffic lights.** 27 of 35 `A_N` lights and 12 of 40 `B_N` lights are not
+  vehicle signals. Their junction label (N) is right, but they enter training as colored lights with an unlabelled
+  pictogram, so R never learns them as "other" outside DTLD. This bears on the AWSIM pedestrian-green failure
+  (chapter 6).
+- **Labels miss junction lights.** 14 of 18 of R's junction detections that match no labelled light are junction
+  lights for the annotator, mostly on DTLD (10 of 14 answered there; 1,445 such detections on DTLD test, 229 on A val,
+  123 on B val). DTLD keeps only front lamps with a known state (`dtsu.sources.dtld_boxes`), so other lamps are
+  background in training. The recall of J above is among labelled lights and does not include these.
+- **R agrees with the annotator more than the labels do** in the two weakest DTLD strata (`DTLD_J_size` 26 / 34 against
+  27 / 39; `DTLD_N_noroute` 17 / 19 against 4 / 22). The model partly averages out the heuristic's errors.
+
+## Small lights: crop pass and the value of sensor pixels (2026-12-02, no training; written before any result)
+
+Issue #10.
+- R misreads small lights. Pictogram macro recall is 0.60 on DTLD lamps under 20 px. In the AWSIM closed loop, R misses
+  lights 80–120 m from the line, and at the line the far lantern's lamp has a radius of about 3 px (thesis, chapter 6).
+- 1536 px input did not recover lamps under 15 px (Exp 10/11).
+- R squeezes every image to 1280 × 1280, so sensor pixels beyond that are discarded before the network. In AWSIM, R
+  already received the native 1920 × 1080 image. A sharper camera alone cannot help, and a tele camera narrows the
+  field of view, which already loses the near lantern at the line.
+
+**Arms** (`scripts/evaluate_crop.py`). R at its selection (epoch 2, threshold 0.35, not reselected), no training:
+- `R`: the published full-frame detections.
+- `R_crop`: `R` plus a second pass on a window of the native image (`dtsu.crop`). The window has half the frame's
+  width and height and the frame's aspect ratio, so 2× zoom with the lamp distorted as in training. Its boxes are
+  mapped back to the frame. Boxes cut by an inner window edge are dropped. The two passes are merged by the usual
+  class-agnostic NMS.
+- `half`: the full frame from the image downscaled by 2 (bicubic): a sensor with half the pixels and the same field
+  of view.
+- `half_crop`: `half` plus the same window cut from the downscaled image.
+
+One window per camera (DTLD, OpenLane-V2 A, B), chosen on its **tune** split only: the position that holds the most
+labelled lights under 20 px entirely, ties to the center. The no-window path reproduces R's cached detections exactly
+(score difference 0.0 on 16 DTLD test images).
+
+**Comparisons**, paired on the same frames / lights, cluster bootstrap:
+- `R_crop − R`: the crop;
+- `half − R`: losing sensor pixels;
+- `half_crop − half`: the crop on the poorer sensor;
+- `R_crop − half_crop`: sensor pixels, given the crop.
+
+Metrics:
+- TSS and False-Go on A val and B val (camera only and with topology) and on DTLD test;
+- pictogram macro recall by lamp height and under 20 px (DTLD test);
+- color and junction accuracy;
+- detection recall of labelled lights by height (0–10, 10–15, 15–20, 20–30, ≥ 30 px).
+
+Latency: network time at batch 1 and batch 2, bf16, RTX 5070.
+
+**Reading, fixed now.**
+- **The crop is recommended** for deployment if all three hold on `R_crop − R`:
+  - the CI of the DTLD pictogram macro difference under 20 px is above 0;
+  - no TSS cell (A val / B val camera only, DTLD test) has its whole CI below −0.01;
+  - no False-Go cell has its whole CI above +0.01.
+
+  It also requires the batch-2 latency to be at most 60 ms (the node publishes at 10 Hz).
+- **Sensor pixels matter** (option 1 supported, provided the crop is used) if, on `R_crop − half_crop`, the CI of the
+  DTLD pictogram macro difference under 20 px or of the detection recall under 15 px is above 0.
+- **A per-light re-classifier (option 3) is considered** only if the crop is recommended and DTLD pictogram macro
+  recall under 20 px stays below 0.70 with it, or if the crop is not recommended.
+- The crop does not change R's published numbers or selection. It is a deployment option reported apart.
+
+### Result of the protocol: the union merge (`results/crop_pass.json`)
+
+Windows chosen on the tune splits (normalized x0, y0, x1, y1): DTLD (0.27, 0.00, 0.77, 0.50), 0.906 of 4,331 small
+tune lights inside; A (0.19, 0.25, 0.69, 0.75), 0.867 of 903; B (0.25, 0.25, 0.75, 0.75), 0.874 of 1,024.
+Latency: batch 1 28.6 ms, batch 2 49.9 ms (within the 60 ms bound).
+
+`R_crop − R` (union):
+
+| Cell | ΔTSS | ΔFalse-Go |
+|---|---|---|
+| A val, camera only | +0.008 [−0.003, +0.021] | −0.017 [−0.061, +0.018] |
+| B val, camera only | +0.003 [−0.003, +0.008] | +0.002 [−0.003, +0.010] |
+| DTLD test | −0.008 [−0.011, −0.005] | +0.006 [+0.001, +0.011] |
+
+- **Detection recall of small lights goes up everywhere.** On DTLD, lights under 10 / 10–15 / 15–20 px gain +0.027,
+  +0.048 and +0.032. On A val, lights under 20 px gain +0.107 to +0.130. On B val, lights under 10 px gain +0.125.
+  All CIs are above 0.
+- **Reading the lights gets worse.** DTLD pictogram macro under 20 px −0.005 [−0.066, +0.043]; 20–30 px −0.045
+  [−0.073, −0.019]; ≥ 30 px −0.024. Junction accuracy DTLD −0.020 [−0.023, −0.017], B val −0.017.
+
+**Reading.** The crop is **not recommended**: the CI of the pictogram difference under 20 px is not above 0. The TSS
+and False-Go conditions hold: no CI lies wholly beyond ±0.01.
+
+**Sensor pixels matter**, given the crop. On `R_crop − half_crop`:
+- DTLD detection recall under 15 px: +0.035 [+0.028, +0.043] (0–10 px) and +0.045 [+0.038, +0.052] (10–15 px);
+- DTLD pictogram macro: +0.043 [+0.033, +0.054];
+- A val False-Go: −0.017 [−0.037, −0.001].
+
+Without the crop, halving the pixels (`half − R`) costs:
+- DTLD pictogram macro −0.047 [−0.058, −0.037];
+- small-light recall −0.014 to −0.018;
+- A val False-Go +0.010 [+0.002, +0.019].
+
+The pictogram rule is not met, so **option 3 is to be considered**.
+
+### Declared after seeing the union's test result: an "add-only" merge
+
+**Diagnosis** (exploratory, on every third DTLD test frame): the lights both passes detect, compared pass by pass.
+
+| Lights | Detected by both | The crop wins the NMS | Pictogram correct (full / crop) | Junction correct (full / crop) |
+|---|---|---|---|---|
+| < 20 px | 1,840 | 39% | 0.893 / 0.839 | 0.924 / 0.762 |
+| ≥ 20 px | 8,336 | 32% | 0.933 / 0.888 | 0.975 / 0.892 |
+
+The crop pass reads the lights worse than the full pass, above all their junction, since it loses the scene context.
+Under the union it still wins a third of the NMS contests. Its only useful contribution is the lights the full pass
+does not find.
+
+**Variant** (`dtsu.crop.merge(mode="add")`):
+- the full pass keeps every light it finds above the threshold, with its attributes;
+- a crop detection above the threshold is added only if no such full-pass detection overlaps it (center criterion);
+- the windows, the threshold (0.35) and the arms are unchanged.
+
+**Rule, fixed before its numbers.**
+- `add` is carried to the test sets only if its tune mean TSS is at least R's. The tune mean is the selection
+  criterion of `dtsu.evaluation.select`: the mean of DTLD tune TSS and of A tune and B tune TSS with the topology mask,
+  at threshold 0.35.
+- If `add` is carried, the protocol's reading above applies to it unchanged. It is reported as a post-hoc variant.
+- If `add` is not carried, the crop is dropped.
+
+### Result of the add-only merge (`results/crop_pass_add.json`)
+
+Tune mean TSS at threshold 0.35:
+
+| Arm | DTLD tune | A tune | B tune | Mean |
+|---|---|---|---|---|
+| R | 0.9509 | 0.9514 | 0.9142 | **0.9388** |
+| union | 0.9429 | 0.9432 | 0.9118 | 0.9326 |
+| add | 0.9511 | 0.9473 | 0.9111 | 0.9365 |
+
+**Reading, by the declared rule.** `add` is below R on the tune mean (0.9365 < 0.9388), so it is **not carried** to the
+test sets and **the crop is dropped**. The union is also below R on tune, consistent with its test result.
+
+*Descriptive only, not a result* (the script scored the test sets in the same run):
+- `add` leaves every attribute of the detected lights unchanged and raises small-light recall: DTLD +0.021 to +0.037
+  under 20 px, A val +0.107 to +0.130.
+- Its maneuver cells: A val TSS +0.004 [−0.002, +0.014] and False-Go −0.021 [−0.060, +0.005]; B val and DTLD
+  unchanged (within ±0.001).
+- On tune, the added lights cost A tune 0.004 and B tune 0.003. They carry the crop's junction call, which is the
+  weak attribute without context.
+
+**What the two merges show together.**
+- The crop finds lights the full pass misses, but R reads them badly without the scene: junction above all, and
+  pictogram too.
+- A sharper sensor only pays off through such a second look (`R_crop − half_crop`), and that second look does not
+  improve the maneuvers. For AWSIM, where R already gets 1920 × 1080 and squeezes it to 1280, no camera change is
+  recommended on this evidence. A tele camera would also lose the near lantern at the line.
+
+**Option 3** (a re-classifier of the pictogram) is still open by the protocol's rule. The diagnosis bears on it: R
+reads small lights from a zoomed, context-free view *worse* than from the full frame (0.839 against 0.893 on lights
+both passes see). That view is outside R's training distribution, though, so it does not decide whether a model
+trained on crops would do better. A re-classifier would have to:
+- keep the full pass's junction and change only the pictogram (and the color);
+- beat 0.70 pictogram macro recall under 20 px on DTLD test (R: 0.602).
+
+### Where R's maneuver errors happen (exploratory, `scripts/errors_by_distance.py`, `results/errors_by_distance.json`)
+
+R at its selection, from its cache (A val / B val camera only, DTLD test junction rule). Frames are binned two ways:
+- OpenLane-V2: by the distance to the stop line ahead, from the lane topology (no kept frame is beyond 50 m, the
+  annotation range);
+- every set: by the height of the largest labelled junction light.
+
+False-Go is split into two parts:
+- **active**: R predicts green or yellow on a red;
+- **miss**: R predicts "none". The benchmark counts this as go, but the Autoware node publishes UNKNOWN, i.e. stop.
+
+Wilson intervals are over cells, descriptive.
+
+| Set | Largest junction light | Stop cells | False-Go | Active False-Go | Share of active False-Go |
+|---|---|---|---|---|---|
+| A val | < 15 px | 124 | 0.516 | 0.081 [0.044, 0.142] | 0.19 |
+| A val | 15–20 px | 116 | 0.086 | 0.069 [0.035, 0.130] | 0.15 |
+| A val | ≥ 20 px | 1,139 | 0.044 | 0.031 | 0.66 |
+| B val | < 20 px | 155 | 0.123 | 0.052 | 0.38 |
+| B val | ≥ 20 px | 1,187 | 0.098 | 0.011 | 0.62 |
+| DTLD test | < 20 px | 526 | 0.061 | 0.026 | 0.08 |
+| DTLD test | ≥ 20 px | 10,715 | 0.028 | 0.016 | 0.92 |
+
+By distance:
+- On A val, 0.53 of active False-Go lies within 15 m of the line, with rates 0.045 at 0–15 m, 0.032 at 15–30 m and
+  0.026 at 30–50 m.
+- On B val, 0.38 lies within 15 m and 0.24 at 30–50 m.
+
+**Reading.**
+- **Small lights mainly cause misses, not wrong greens.** In A val frames whose largest junction light is under
+  15 px, False-Go is 0.516, but the active part only 0.081. In deployment a miss means UNKNOWN, a stop: it costs
+  availability (False-Stop, stalls, as at the line in AWSIM), not safety.
+- **Most wrong greens come from lights of 20 px and more:** 0.66 of active False-Go on A val, 0.62 on B val, 0.92 on
+  DTLD test. These are concentrated near the line, the zone where the decision matters. That is where the rule picks
+  the wrong one of several readable lights ("decoder chose another light", Exp 7), not where small lights are
+  misread.
+- **Consequence for issue #10.** A better reader of small lights (option 3) would mostly turn misses into right
+  answers, improving availability. It would barely touch the wrong greens, so it is not the next step for safety.
+  The next step is the decoding of large lights near the junction: the "most restrictive color on conflict" rule,
+  still to be measured.
+
+## Consistency fixes before publication (2026-12-14, no training)
+
+A review of the repository as a paper's code release found inconsistencies between the code, the README and the state
+of the research. They are fixed on branch `consistency-fixes`; no published number changes.
+
+**Analyses brought onto `main`.** The junction oracle and audit (PR #9) and the crop pass for small lights with the
+error localisation (PR #11), both pre-registered and both finished on 2026-12-02, had been closed without merging, so
+their entries (the two sections above), result files and scripts were missing from `main`. They are merged as they
+were, results unchanged.
+
+**Documentation.**
+- The README stated that R and M have three seeds each. No seed run exists yet (the queue stopped on 2026-11-22 in R
+  seed 1, epoch 1): every number is from one run, and the README now says so. It also says that no weights are
+  released yet.
+- `results/M.json` had no detection cells, so the M row of the ablation table had no OOD AP. They are added from M's
+  box caches written by the current loader on 2026-11-22 (entry "The baseline M back in the repository"; copied from
+  `runs/rfdetr_m_mix/eval_check/` to `runs/rfdetr_m_mix/eval/`). Mean OOD AP of M 0.671 (LISA day 0.743, night 0.520,
+  S2TLD 720p 0.785, 1080p 0.487, VZC-TLD 0.818); BDD100K val 0.641 and ATLAS test 0.642 as in that entry. These are
+  M's own numbers of the single run; the protocol's R-against-M out-of-domain comparison remains the three-seed one.
+- `deploy/AGENT_README.md` is `deploy/MODEL.md`, addressed to any integrator, with the AWSIM outcome of chapter 6.
+- `scripts/seeds_queue.sh` is the seed queue of the publication protocol, versioned (it was in the untracked `runs/`).
+  It now also evaluates M's seeds (the old queue evaluated only R's) and has no machine-specific path. M's seeds are
+  still trained with `tools/train_rfdetr.py` of tag `pre-cleanup`, as the protocol fixed.
+
+**`scripts/train.py --moves` against M's training code.** Static comparison with `tools/train_rfdetr.py` of tag
+`pre-cleanup` (the copy in `runs/pre_cleanup_code` equals the tag up to line endings): the same model constructor
+(`RFDETRMedium(gradient_checkpointing=...)`), the same `model.train` arguments, the same train-pipeline patch
+(`Photometric` at index 1, the assertion against flips and crops, no `FlipSwap` without `--flip-swap`), the same
+callbacks (no factorized head when there are no attribute classes, `SaveEMAEachEpoch`), TF32 on. Only `args.json`
+differs (`moves`, `factorized` instead of `report`). With the training set already checked file by file, `--moves`
+builds M's training; it has still not trained a published run.
+
+**Code (no change to any computation).** One JSON reader and writer (`dtsu/jsonio.py`, files closed, UTF-8) instead of
+24 unclosed `json.load(open(...))`; one parser of `ATLAS_classes.yaml` for ATLAS train and test; the DTLD route labels
+use the arrow moves, lamp states and size ratio of `dtsu.rules` / `dtsu.sources` instead of copies; one attribute
+code (`encode_code` / `decode_code`) for R, M and the evaluation; one image loader and one detection loop in
+`dtsu.model`; `MovesRun` is an `evaluation.Run`; inference takes a device (R could only run on CUDA); the Wilson
+interval and the junction distance of `scripts/errors_by_distance.py` reuse `dtsu.stats` and `dtsu.topology` instead
+of copies.
+
+**Checks.**
+- Labels rebuilt in memory with the new code equal the label files frame by frame: DTLD route and D*_US labels (fit
+  25,635, tune 2,890, test 12,453 frames), DTLD junction test records (12,453), OpenLane-V2 A val (4,806) and B val
+  (6,019). `sources.atlas_test()` (2,828 images, 7,930 lamps) and `sources.atlas_train_frames()` (30,216 images, 65,070
+  lamps) are identical to the old readers' output.
+- Every test image of an ATLAS camera has the same size (front_wide 2592 x 2048, front_medium and front_tele
+  1920 x 1200), so scaling the test boxes by the camera's first image is exact.
+- From the detection caches, the old code reproduces `results/R.json` (880 values), the maneuver cells of
+  `results/M.json` (43 values) and `results/ablation_recipe/F7_vs_M.json` (159 values) exactly, and the new code gives
+  the same files as the old one (883, 290 and 168 values, detection cells included).
+- ruff and the unit tests pass (76 tests).

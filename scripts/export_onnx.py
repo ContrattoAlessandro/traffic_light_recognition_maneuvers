@@ -8,7 +8,7 @@ The package (``--out``) holds:
   1x3x1280x1280, opset 17 (TensorRT 8.6 and 10.x). Outputs per query, no threshold and no NMS:
   boxes [1,300,4] cxcywh normalized, score [1,300], picto [1,300,8], color [1,300,3], junction [1,300];
 - ``model_config.json``: the I/O contract and every constant of the pre- and post-processing;
-- ``reference_infer.py``, ``README.md``, ``AGENT_README.md`` (from ``deploy/``): the torch-free reference pipeline,
+- ``reference_infer.py``, ``README.md``, ``MODEL.md`` (from ``deploy/``): the torch-free reference pipeline,
   the hand-off notes and how the model works;
 - ``golden/``: frames with their exact input tensor, raw ONNX outputs and expected maneuver colors;
 - ``parity.json``: ONNX + reference pipeline against the evaluated PyTorch model (bf16, the repository decoder) on
@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.join(ROOT, "deploy"))
 import reference_infer as ref  # noqa: E402
 
 from dtsu import evaluation, factorized, rules  # noqa: E402
+from dtsu.jsonio import read_json  # noqa: E402
 from dtsu.model import MEAN, NMS_IOU, STD, load_model  # noqa: E402
 
 RUN = os.path.join(ROOT, "runs", "exp10_R")
@@ -52,7 +53,7 @@ class Export(nn.Module):
         boxes, logits = self.net.forward_export(x)[:2]
         attrs = self.net.class_embed.last
         self.net.class_embed.last = None
-        last = lambda t: t[-1] if t.dim() == 4 else t  # noqa: E731  (all decoder layers or only the last one)
+        last = lambda t: t[-1] if t.dim() == 4 else t  # (all decoder layers or only the last one)
         boxes, logits = last(boxes), last(logits)
         return (boxes, logits[..., 0].sigmoid(), last(attrs["picto"]).softmax(-1), last(attrs["color"]).softmax(-1),
                 last(attrs["junction"])[..., 0].sigmoid())
@@ -189,8 +190,8 @@ def main():
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
-    sel = json.load(open(RESULT))["selection"]
-    res = ref_res = json.load(open(os.path.join(RUN, "args.json")))["resolution"]
+    sel = read_json(RESULT)["selection"]
+    res = ref_res = read_json(os.path.join(RUN, "args.json"))["resolution"]
     onnx_name = f"r_{res}_opset{args.opset}.onnx"
     onnx_path = os.path.join(args.out, onnx_name)
     model_t, shapes = export(load_model(RUN, sel["epoch"]), res, onnx_path, args.opset)
@@ -215,7 +216,7 @@ def main():
                    "the highest-scoring junction round light (circle or unknown), else none; 'other' never sets a maneuver",
            "selection": "epoch and threshold chosen on the tune splits (results/R.json), never on a test set"}
     json.dump(cfg, open(os.path.join(args.out, "model_config.json"), "w"), indent=1)
-    for f in ("reference_infer.py", "README.md", "AGENT_README.md"):
+    for f in ("reference_infer.py", "README.md", "MODEL.md"):
         shutil.copy(os.path.join(ROOT, "deploy", f), os.path.join(args.out, f))
     print("wrote", onnx_path, round(os.path.getsize(onnx_path) / 1e6, 1), "MB", flush=True)
 

@@ -17,11 +17,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu import evaluation  # noqa: E402
 from dtsu import moves_evaluation as me
+from dtsu.jsonio import read_json  # noqa: E402
 
 
 def given_selection(path, epoch, threshold):
     if path:
-        s = json.load(open(path))["selection"]
+        s = read_json(path)["selection"]
         return {"epoch": s["epoch"], "threshold": s["threshold"], "tune": s.get("tune"), "from": path}
     if epoch is not None:
         return {"epoch": epoch, "threshold": threshold}
@@ -52,7 +53,7 @@ def main():
     out = {"run": args.run, "cache": run.cache, "resolution": run.res, "selection": sel}
     out.update(me.report(run, sel, ol, dt, route_all, detection=not args.no_detection))
     if args.reference:
-        ref = evaluation.Run("a", args.reference, args.reference_cache, args.workers)
+        ref = evaluation.Run("a", args.reference, args.reference_cache, args.workers, args.device)
         sets, dtld_tune, dtld_test = evaluation.evaluation_sets()
         rsel = given_selection(args.reference_selection, args.reference_epoch, args.reference_threshold) or evaluation.select(ref, sets, dtld_tune)
         a, b, clusters = me.paired_cells(run, sel, ref, rsel, ol, dt, route_all, dtld_test)

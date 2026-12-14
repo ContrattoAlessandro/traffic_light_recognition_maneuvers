@@ -6,7 +6,7 @@ reference run: "a" is the run, "b" the reference, "d" = a - b with its 95% CI.
 
 Examples:
   python scripts/evaluate.py --run runs/R --out results/R.json
-  python scripts/evaluate.py --run runs/R --reference runs/R_1024 --out results/R_vs_R_1024.json
+  python scripts/evaluate.py --run runs/exp10_R --reference runs/exp9_WF --out results/reproduced/R_vs_WF.json
 """
 import argparse
 import json
@@ -15,11 +15,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu import evaluation  # noqa: E402
+from dtsu.jsonio import read_json  # noqa: E402
 
 
 def selection(run, sets, dtld_tune, given, epoch, threshold):
     if given:
-        s = json.load(open(given))["selection"]
+        s = read_json(given)["selection"]
         return {"epoch": s["epoch"], "threshold": s["threshold"], "tune": s.get("tune"), "from": given}
     if epoch is not None:
         return {"epoch": epoch, "threshold": threshold}
@@ -40,16 +41,17 @@ def main():
     ap.add_argument("--reference-threshold", type=float)
     ap.add_argument("--no-detection", action="store_true", help="skip the detection cells (the longest part)")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--device", default="cuda", help="device of the inference, if a cache is missing")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
     sets, dtld_tune, dtld_test = evaluation.evaluation_sets()
-    ra = evaluation.Run("a", args.run, args.cache, args.workers)
+    ra = evaluation.Run("a", args.run, args.cache, args.workers, args.device)
     sa = selection(ra, sets, dtld_tune, args.selection, args.epoch, args.threshold)
     out = {"run": args.run, "cache": ra.cache, "resolution": ra.res, "selection": sa}
     rb = sb = None
     if args.reference:
-        rb = evaluation.Run("b", args.reference, args.reference_cache, args.workers)
+        rb = evaluation.Run("b", args.reference, args.reference_cache, args.workers, args.device)
         sb = selection(rb, sets, dtld_tune, args.reference_selection, args.reference_epoch, args.reference_threshold)
         out.update(reference=args.reference, reference_resolution=rb.res, reference_selection=sb)
     out.update(evaluation.report(ra, sa, rb, sb, sets, dtld_tune, dtld_test, detection=not args.no_detection))
