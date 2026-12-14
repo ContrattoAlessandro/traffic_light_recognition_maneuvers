@@ -23,6 +23,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu import evaluation  # noqa: E402
 from dtsu import moves_evaluation as me
+from dtsu.jsonio import read_json  # noqa: E402
 
 
 def runs_of(results, caches, kind):
@@ -30,7 +31,7 @@ def runs_of(results, caches, kind):
         sys.exit(f"--{kind}-cache needs one folder per result file")
     out = []
     for i, path in enumerate(results):
-        res = json.load(open(path))
+        res = read_json(path)
         cache = caches[i] if caches else res.get("cache")
         sel = {"epoch": res["selection"]["epoch"], "threshold": res["selection"]["threshold"]}
         out.append({"result": path, "run": res["run"], "cache": cache, "selection": sel})
@@ -45,7 +46,7 @@ def main():
     ap.add_argument("--m-cache", nargs="+", help="detection caches of the M runs")
     ap.add_argument("--min-runs", type=int, default=3, help="runs required per model (lower only for checks)")
     ap.add_argument("--workers", type=int, default=6)
-    ap.add_argument("--device", default="cuda", help="device of M's inference, if a cache is missing")
+    ap.add_argument("--device", default="cuda", help="device of the inference, if a cache is missing")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     r_runs, m_runs = runs_of(args.r, args.r_cache, "r"), runs_of(args.m, args.m_cache, "m")
@@ -55,7 +56,7 @@ def main():
 
     ol, _, route_all = me.evaluation_sets()
     dtld_test = evaluation.dtld_set("test")
-    a = [me.factorized_cells(evaluation.Run(f"R{i}", r["run"], r["cache"], args.workers), r["selection"], ol, route_all, dtld_test)
+    a = [me.factorized_cells(evaluation.Run(f"R{i}", r["run"], r["cache"], args.workers, args.device), r["selection"], ol, route_all, dtld_test)
          for i, r in enumerate(r_runs)]
     b = [me.moves_cells(me.MovesRun(f"M{i}", r["run"], r["cache"], args.workers, args.device), r["selection"], ol, route_all, dtld_test)
          for i, r in enumerate(m_runs)]

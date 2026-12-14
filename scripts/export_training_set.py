@@ -22,6 +22,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu import sources  # noqa: E402
+from dtsu.jsonio import read_jsonl  # noqa: E402
 from dtsu.rules import PICTOGRAMS, STATE, UNKNOWN, class_name  # noqa: E402
 
 SOURCES = ("dtld", "atlas", "openlane", "bdd")
@@ -30,7 +31,7 @@ SOURCES = ("dtld", "atlas", "openlane", "bdd")
 def dtld(split):
     return [{"source": "dtld", "image": r["image"], "size": sources.DTLD_SIZE,
              "boxes": [(b["box"], class_name(b["picto"], b["junction"], b["color"])) for b in r["boxes"]]}
-            for r in sources.read_jsonl(sources.dtld_junction_path(split))]
+            for r in read_jsonl(sources.dtld_junction_path(split))]
 
 
 def atlas():

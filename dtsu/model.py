@@ -8,7 +8,6 @@ validation transform), in bf16. Two detection formats are produced, both cached 
   xyxy pixel box), with code = pictogram * 6 + junction * 3 + color.
 """
 import glob
-import json
 import os
 import re
 
@@ -18,6 +17,7 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision.ops import box_convert, nms
 
 from . import factorized
+from .jsonio import read_json
 
 MIN_SCORE = 0.05
 NMS_IOU = 0.5
@@ -25,16 +25,9 @@ MEAN = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
 STD = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
 
 
-def load_image(path, resolution):
-    import torchvision.transforms.v2.functional as TF
-
-    img = TF.resize(TF.to_image(Image.open(path).convert("RGB")), [resolution, resolution], antialias=True)
-    return (TF.to_dtype(img, torch.float32, scale=True) - MEAN) / STD
-
-
 def load_view(path, resolution, window=None, scale=1.0):
     """The image downscaled by ``scale`` first (a sensor with fewer pixels and the same field of view), cut to
-    ``window`` (normalized x0, y0, x1, y1), then squeezed like ``load_image``. No window and scale 1 = ``load_image``."""
+    ``window`` (normalized x0, y0, x1, y1), then squeezed to ``resolution`` x ``resolution`` and normalized."""
     import torchvision.transforms.v2.functional as TF
 
     im = Image.open(path).convert("RGB")
@@ -47,8 +40,13 @@ def load_view(path, resolution, window=None, scale=1.0):
     return (TF.to_dtype(img, torch.float32, scale=True) - MEAN) / STD
 
 
+def load_image(path, resolution):
+    """The whole image as the model sees it: squeezed to ``resolution`` x ``resolution`` and normalized."""
+    return load_view(path, resolution)
+
+
 def run_args(run):
-    return json.load(open(os.path.join(run, "args.json")))
+    return read_json(os.path.join(run, "args.json"))
 
 
 def saved_epochs(run):
@@ -68,20 +66,11 @@ def load_model(run, epoch, device="cuda"):
 
 
 class _Frames(Dataset):
-    def __init__(self, paths, res):
-        self.paths, self.res = paths, res
+    def __init__(self, paths, res, window=None, scale=1.0):
+        self.paths, self.res, self.window, self.scale = paths, res, window, scale
 
     def __len__(self):
         return len(self.paths)
-
-    def __getitem__(self, i):
-        return load_image(self.paths[i], self.res)
-
-
-class _Views(_Frames):
-    def __init__(self, paths, res, window, scale):
-        super().__init__(paths, res)
-        self.window, self.scale = window, scale
 
     def __getitem__(self, i):
         return load_view(self.paths[i], self.res, self.window, self.scale)
@@ -95,10 +84,17 @@ class _Sized(_Frames):
 
 
 @torch.no_grad()
-def frame_detections(net, paths, res, workers=6, batch_size=8):
+def view_detections(net, paths, res, window=None, scale=1.0, workers=6, batch_size=8, device="cuda"):
+    """Per image (``load_view``) every query scoring above MIN_SCORE: score, pictogram, color, junction probability and
+    normalized cxcywh box, mapped back to the whole frame when ``window`` is given."""
+    if window is not None:
+        x0, y0, x1, y1 = window
+        to_frame, offset = torch.tensor([x1 - x0, y1 - y0, x1 - x0, y1 - y0]), torch.tensor([x0, y0, 0.0, 0.0])
     out = []
-    for x in DataLoader(_Frames(paths, res), batch_size=batch_size, num_workers=workers):
-        score, probs, boxes = factorized.detect(net, x.cuda(non_blocking=True))
+    for x in DataLoader(_Frames(paths, res, window, scale), batch_size=batch_size, num_workers=workers):
+        score, probs, boxes = factorized.detect(net, x.to(device, non_blocking=True))
+        if window is not None:
+            boxes = boxes * to_frame + offset
         picto, color, junction = probs["picto"].argmax(-1), probs["color"].argmax(-1), probs["junction"]
         for i in range(len(x)):
             k = score[i] > MIN_SCORE
@@ -106,30 +102,17 @@ def frame_detections(net, paths, res, workers=6, batch_size=8):
     return out
 
 
-@torch.no_grad()
-def view_detections(net, paths, res, window=None, scale=1.0, workers=6, batch_size=8):
-    """``frame_detections`` on a view of every image (``load_view``), boxes mapped back to the whole frame
-    (normalized cxcywh)."""
-    x0, y0, x1, y1 = window or (0.0, 0.0, 1.0, 1.0)
-    to_frame = torch.tensor([x1 - x0, y1 - y0, x1 - x0, y1 - y0])
-    offset = torch.tensor([x0, y0, 0.0, 0.0])
-    out = []
-    for x in DataLoader(_Views(paths, res, window, scale), batch_size=batch_size, num_workers=workers):
-        score, probs, boxes = factorized.detect(net, x.cuda(non_blocking=True))
-        picto, color, junction = probs["picto"].argmax(-1), probs["color"].argmax(-1), probs["junction"]
-        for i in range(len(x)):
-            k = score[i] > MIN_SCORE
-            out.append({"score": score[i][k], "picto": picto[i][k], "color": color[i][k], "junction": junction[i][k],
-                        "box": boxes[i][k] * to_frame + offset})
-    return out
+def frame_detections(net, paths, res, workers=6, batch_size=8, device="cuda"):
+    """``view_detections`` on the whole image."""
+    return view_detections(net, paths, res, workers=workers, batch_size=batch_size, device=device)
 
 
 @torch.no_grad()
-def box_detections(net, paths, res, workers=6, batch_size=8):
+def box_detections(net, paths, res, workers=6, batch_size=8, device="cuda"):
     out = []
     for x, sizes in DataLoader(_Sized(paths, res), batch_size=batch_size, num_workers=workers):
-        score, probs, boxes = factorized.detect(net, x.cuda(non_blocking=True))
-        code = probs["picto"].argmax(-1) * 6 + (probs["junction"] > 0.5).long() * 3 + probs["color"].argmax(-1)
+        score, probs, boxes = factorized.detect(net, x.to(device, non_blocking=True))
+        code = encode_code(probs["picto"].argmax(-1), (probs["junction"] > 0.5).long(), probs["color"].argmax(-1))
         for i, (w, h) in enumerate(sizes):
             k = score[i] > MIN_SCORE
             b = box_convert(boxes[i][k], "cxcywh", "xyxy") * torch.tensor([w, h, w, h])
@@ -137,6 +120,11 @@ def box_detections(net, paths, res, workers=6, batch_size=8):
             keep = nms(b, s, NMS_IOU) if len(s) else torch.zeros(0, dtype=torch.long)
             out.append((code[i][k][keep], s[keep], b[keep]))
     return out
+
+
+def encode_code(picto, junction, color):
+    """(pictogram index, junction 0/1, color index) -> the attribute code of ``box_detections``."""
+    return picto * 6 + junction * 3 + color
 
 
 def decode_code(code):

@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.join(ROOT, "deploy"))
 import reference_infer as ref  # noqa: E402
 
 from dtsu import evaluation, factorized, rules  # noqa: E402
+from dtsu.jsonio import read_json  # noqa: E402
 from dtsu.model import MEAN, NMS_IOU, STD, load_model  # noqa: E402
 
 RUN = os.path.join(ROOT, "runs", "exp10_R")
@@ -52,7 +53,7 @@ class Export(nn.Module):
         boxes, logits = self.net.forward_export(x)[:2]
         attrs = self.net.class_embed.last
         self.net.class_embed.last = None
-        last = lambda t: t[-1] if t.dim() == 4 else t  # noqa: E731  (all decoder layers or only the last one)
+        last = lambda t: t[-1] if t.dim() == 4 else t  # (all decoder layers or only the last one)
         boxes, logits = last(boxes), last(logits)
         return (boxes, logits[..., 0].sigmoid(), last(attrs["picto"]).softmax(-1), last(attrs["color"]).softmax(-1),
                 last(attrs["junction"])[..., 0].sigmoid())
@@ -189,8 +190,8 @@ def main():
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
-    sel = json.load(open(RESULT))["selection"]
-    res = ref_res = json.load(open(os.path.join(RUN, "args.json")))["resolution"]
+    sel = read_json(RESULT)["selection"]
+    res = ref_res = read_json(os.path.join(RUN, "args.json"))["resolution"]
     onnx_name = f"r_{res}_opset{args.opset}.onnx"
     onnx_path = os.path.join(args.out, onnx_name)
     model_t, shapes = export(load_model(RUN, sel["epoch"]), res, onnx_path, args.opset)

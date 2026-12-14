@@ -80,12 +80,23 @@ def _resample_weights(n_clusters, draws, rng):
     return w
 
 
-# ------------------------------------------------------------------ bootstraps
+# ------------------------------------------------------------------ intervals and bootstraps
+def wilson(k, n, z=1.96):
+    """Wilson score 95% interval of k successes out of n (None when n = 0)."""
+    if n == 0:
+        return None
+    p = k / n
+    den = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / den
+    hw = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return [float(max(0.0, c - hw)), float(min(1.0, c + hw))]
+
+
 def paired_frames(a, b, segments, draws=10000, seed=0):
     """Per-frame (TSS contribution, False-Go numerator, False-Go denominator) of models a and b on the same frames
     -> TSS and False-Go of each, and a - b with a segment-cluster bootstrap 95% CI."""
     uniq, inv = np.unique(segments, return_inverse=True)
-    sums = lambda x: np.bincount(inv, weights=np.asarray(x, float), minlength=len(uniq))  # noqa: E731
+    sums = lambda x: np.bincount(inv, weights=np.asarray(x, float), minlength=len(uniq))
     n = np.bincount(inv, minlength=len(uniq)).astype(float)
     ds, fa, fb, den = sums(a[0] - b[0]), sums(a[1]), sums(b[1]), sums(a[2])
     w = _resample_weights(len(uniq), draws, np.random.default_rng(seed))

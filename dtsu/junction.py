@@ -16,7 +16,7 @@ import numpy as np
 import torch
 from torchvision.ops import box_convert
 
-from .stats import match
+from .stats import match, wilson
 
 ORACLE_MODES = ("fix_missed", "fix_false", "matched", "matched_drop_unmatched")
 
@@ -60,17 +60,6 @@ def junction_confusion(d, m, gt_junction):
 
 
 # ------------------------------------------------------------------ audit
-def wilson(k, n, z=1.96):
-    """Wilson score 95% interval of k successes out of n (None when n = 0)."""
-    if n == 0:
-        return None
-    p = k / n
-    den = 1 + z * z / n
-    c = (p + z * z / (2 * n)) / den
-    hw = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
-    return [float(max(0.0, c - hw)), float(min(1.0, c + hw))]
-
-
 def stratum_rates(items, answers):
     """items: the pool key (id, stratum, label, qc_of); answers: id -> "J" / "N" / "unclear".
     -> per stratum: sampled, answered, unclear, confirmed (annotator agrees with the label), rate and Wilson CI."""

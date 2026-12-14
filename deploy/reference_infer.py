@@ -63,7 +63,7 @@ def _iou(b, others):
     x2 = np.minimum(b[2], others[:, 2])
     y2 = np.minimum(b[3], others[:, 3])
     inter = np.clip(x2 - x1, 0, None) * np.clip(y2 - y1, 0, None)
-    area = lambda t: (t[..., 2] - t[..., 0]) * (t[..., 3] - t[..., 1])  # noqa: E731
+    area = lambda t: (t[..., 2] - t[..., 0]) * (t[..., 3] - t[..., 1])
     return inter / (area(b) + area(others) - inter + 1e-12)
 
 

@@ -201,8 +201,9 @@ def mirror_classes(class_names):
 
 @torch.no_grad()
 def detect(model, images, amp=True):
-    """Per image: (light score [Q], attribute probabilities {picto [Q,7], color [Q,3], junction [Q]}, boxes cxcywh [Q,4])."""
-    with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
+    """Per image: (light score [Q], attribute probabilities {picto [Q,P], color [Q,3], junction [Q]}, boxes cxcywh [Q,4]).
+    ``amp``: bf16 autocast, on CUDA only (on the CPU the model runs in float32)."""
+    with torch.autocast(images.device.type, dtype=torch.bfloat16, enabled=amp and images.is_cuda):
         out = model(images)
     score = out["pred_logits"].float()[..., 0].sigmoid().cpu()
     pa = out["pred_attrs"]

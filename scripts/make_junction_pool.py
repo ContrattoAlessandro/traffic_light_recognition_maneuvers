@@ -35,6 +35,7 @@ from torchvision.ops import box_convert  # noqa: E402
 
 from dtsu import evaluation, sources  # noqa: E402
 from dtsu.evaluation import kept  # noqa: E402
+from dtsu.jsonio import read_json  # noqa: E402
 from dtsu.junction import oracle_frame  # noqa: E402
 from dtsu.paths import DATASETS  # noqa: E402
 
@@ -47,7 +48,7 @@ TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "junction_an
 
 def dtld_route_boxes():
     """DTLD test image basename -> set of route-relevant vehicle lamp boxes (xyxy), from the raw annotation."""
-    raw = json.load(open(os.path.join(DATASETS, "DTLD", "v2.0", "DTLD_test.json")))["images"]
+    raw = read_json(os.path.join(DATASETS, "DTLD", "v2.0", "DTLD_test.json"))["images"]
     out = {}
     for im in raw:
         name = os.path.basename(im["image_path"].replace("\\", "/")).rsplit(".", 1)[0]

@@ -18,45 +18,25 @@ import json
 import os
 import sys
 
-import numpy as np
 import torch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu import DIRECTIONS, evaluation, sources  # noqa: E402
 from dtsu.evaluation import junction_lights, kept  # noqa: E402
 from dtsu.experiments import EXPERIMENTS  # noqa: E402
-from dtsu.labels import AHEAD_X, ALIGNED_DEG, _heading, _wrap, lane_movements  # noqa: E402
 from dtsu.rules import junction_rule, us_rule  # noqa: E402
-from dtsu.topology import info_path  # noqa: E402
+from dtsu.stats import wilson  # noqa: E402
+from dtsu.topology import approach, info_path  # noqa: E402
 
 METRE_BINS = ((0, 15), (15, 30), (30, 50), (50, 80), (80, 1e9))
 PX_BINS = ((0, 15), (15, 20), (20, 30), (30, 50), (50, 1e9))
 
 
-def wilson(k, n, z=1.96):
-    """Wilson score 95% interval of k out of n (None when n = 0)."""
-    if n == 0:
-        return None
-    p, den = k / n, 1 + z * z / n
-    c, hw = (p + z * z / (2 * n)) / den, z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
-    return [float(max(0.0, c - hw)), float(min(1.0, c + hw))]
-
-
 def stop_distance(path):
     """Metres from the ego origin to the nearest junction ahead (start of the first connector of a lane heading the
     ego's way), or None when no junction is ahead (the ego is in it)."""
-    ann = json.load(open(path))["annotation"]
-    lanes = [{"pts": np.asarray(l["points"], dtype=np.float64), "connector": bool(l.get("is_intersection_or_connector", False))}
-             for l in ann["lane_centerline"]]
-    n = len(lanes)
-    lclc = np.asarray(ann["topology_lclc"], dtype=np.int64).reshape(n, n) if n else np.zeros((0, 0), int)
-    stops = []
-    for i, l in enumerate(lanes):
-        if abs(_wrap(_heading(l["pts"], at_end=not l["connector"]))) < ALIGNED_DEG and l["pts"][-1, 0] > AHEAD_X:
-            moves, stop = lane_movements(i, lanes, lclc)
-            if moves and stop is not None:
-                stops.append(stop)
-    return max(0.0, min(stops)) if stops else None
+    stop = approach(path)[1]
+    return None if stop is None else max(0.0, stop)
 
 
 def cells(pred, gt):

@@ -26,8 +26,9 @@ from torchvision.ops import box_convert, nms
 
 from . import COLORS as DIRECTION_COLORS
 from . import DIRECTIONS, PASS, color_to_pass, sources
+from .jsonio import read_jsonl
 from .metrics import evaluate
-from .model import NMS_IOU, box_detections, frame_detections, load_model, run_args, saved_epochs
+from .model import NMS_IOU, box_detections, decode_code, frame_detections, load_model, run_args, saved_epochs
 from .rules import LAMP_COLORS, PICTOGRAMS, apply_topology, junction_rule, us_rule
 from .stats import det_table, ignore_mask, match, paired_ap, paired_frames, paired_rates
 from .topology import topology_masks
@@ -51,10 +52,11 @@ CELLS = (("lisa_night", "lisa", "night", False), ("lisa_day", "lisa", "day", Fal
 
 # ------------------------------------------------------------------ a run and its cached detections
 class Run:
+    """A trained run, its saved epochs and its detection cache. One model is kept loaded at a time."""
     loaded = {}
 
-    def __init__(self, name, run, cache=None, workers=6):
-        self.name, self.run, self.workers = name, run, workers
+    def __init__(self, name, run, cache=None, workers=6, device="cuda"):
+        self.name, self.run, self.workers, self.device = name, run, workers, device
         self.cache = cache or os.path.join(run, "eval")
         self.res = run_args(run)["resolution"]
         self.epochs = saved_epochs(run)
@@ -64,9 +66,13 @@ class Run:
         key = (self.run, epoch)
         if key not in Run.loaded:
             Run.loaded.clear()
-            torch.cuda.empty_cache()
-            Run.loaded[key] = load_model(self.run, epoch)
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            Run.loaded[key] = self._load(epoch)
         return Run.loaded[key]
+
+    def _load(self, epoch):
+        return load_model(self.run, epoch, self.device)
 
     def _cached(self, name, n, fn):
         path = os.path.join(self.cache, name + ".pt")
@@ -80,11 +86,11 @@ class Run:
 
     def frames(self, epoch, tag, records):
         paths = [r["image"] for r in records]
-        return self._cached(f"e{epoch}_{tag}", len(paths), lambda: frame_detections(self.net(epoch), paths, self.res, self.workers))
+        return self._cached(f"e{epoch}_{tag}", len(paths), lambda: frame_detections(self.net(epoch), paths, self.res, self.workers, device=self.device))
 
     def boxes(self, epoch, ds, items):
         paths = [it["path"] for it in items]
-        return self._cached(f"e{epoch}_{ds}", len(paths), lambda: box_detections(self.net(epoch), paths, self.res, self.workers))
+        return self._cached(f"e{epoch}_{ds}", len(paths), lambda: box_detections(self.net(epoch), paths, self.res, self.workers, device=self.device))
 
 
 # ------------------------------------------------------------------ decoding frames into maneuvers
@@ -143,7 +149,7 @@ def dtld_stats(records, dets, thr):
 
 def dtld_set(split):
     """DTLD junction-rule records of the tune or test split (written by scripts/export_training_set.py)."""
-    return sources.read_jsonl(sources.dtld_junction_path(split))
+    return read_jsonl(sources.dtld_junction_path(split))
 
 
 # ------------------------------------------------------------------ selection
@@ -242,7 +248,7 @@ def lights(run, sel, aset):
     items, kind, key, size, records = aset
     if kind == "frame":
         return _frame_lights(run.frames(sel["epoch"], key, records), size)
-    return [(s, c // 6, c % 3, (c // 3) % 2, b) for c, s, b in run.boxes(sel["epoch"], key, items)]
+    return [(s, *decode_code(c), b) for c, s, b in run.boxes(sel["epoch"], key, items)]
 
 
 def light_rows(items, la, ta, lb, tb):
@@ -369,7 +375,7 @@ def operating_point(items, preds, thr):
         for g in range(len(it["color"])):
             if not ign[g] and g in gt_to_pred:
                 hits += 1
-                conf[LAMP_COLORS.index(it["color"][g]), int(c[gt_to_pred[g]]) % 3] += 1
+                conf[LAMP_COLORS.index(it["color"][g]), int(decode_code(c[gt_to_pred[g]])[1])] += 1
     return {"recall": hits / max(n_gt, 1), "precision": (n_det - n_fp) / max(n_det, 1), "color_acc": float(np.trace(conf) / max(conf.sum(), 1)),
             "color_recall": {g: float(conf[a, a] / conf[a].sum()) if conf[a].sum() else None for a, g in enumerate(LAMP_COLORS)}}
 

@@ -15,45 +15,25 @@ and the junction rule score (the factorized run with ``rules.junction_rule``, ag
 import os
 
 import numpy as np
-import torch
 
-from . import labels_dtld, sources
-from .evaluation import THRESHOLDS, compare_detection, frame_stats, junction_lights, kept, openlane_set, to_arrays
+from . import labels_dtld
+from .evaluation import THRESHOLDS, Run, compare_detection, frame_stats, junction_lights, kept, openlane_set, to_arrays
+from .jsonio import read_jsonl
 from .metrics import evaluate
-from .model import run_args, saved_epochs
 from .moves import box_detections, class_names, frame_colors, frame_detections, load_model
 from .rules import apply_topology, junction_rule, us_rule
 from .stats import paired_frames
 
 
-class MovesRun:
+class MovesRun(Run):
     """An M run and its cached detections (``<cache>/e<epoch>_<set>.pt``), with the interface of ``evaluation.Run``."""
-    loaded = {}
 
     def __init__(self, name, run, cache=None, workers=6, device="cuda"):
-        self.name, self.run, self.workers, self.device = name, run, workers, device
-        self.cache = cache or os.path.join(run, "eval")
-        self.res = run_args(run)["resolution"]
-        self.epochs = saved_epochs(run)
+        super().__init__(name, run, cache, workers, device)
         self.names = class_names(run)
-        os.makedirs(self.cache, exist_ok=True)
 
-    def net(self, epoch):
-        key = (self.run, epoch)
-        if key not in MovesRun.loaded:
-            MovesRun.loaded.clear()
-            MovesRun.loaded[key] = load_model(self.run, epoch, self.device)
-        return MovesRun.loaded[key]
-
-    def _cached(self, name, n, fn):
-        path = os.path.join(self.cache, name + ".pt")
-        if os.path.exists(path):
-            x = torch.load(path, weights_only=False)
-            if len(x) == n:
-                return x
-        x = fn()
-        torch.save(x, path)
-        return x
+    def _load(self, epoch):
+        return load_model(self.run, epoch, self.device)
 
     def frames(self, epoch, tag, records):
         paths = [r["image"] for r in records]
@@ -70,7 +50,7 @@ class MovesRun:
 def dtld_sets():
     """D*_US tune and test (kept frames), DTLD route test (kept frames, German rules), and DTLD test as route records
     in DTLD's own order (all frames: the order of the junction-rule test records of ``dtsu.evaluation``)."""
-    read = lambda kind, part: sources.read_jsonl(labels_dtld.label_path(kind, part))
+    read = lambda kind, part: read_jsonl(labels_dtld.label_path(kind, part))
     route_test = read("route", "test")
     return {"DTLD_US_tune": [r for r in read("us", "tune") if r["kept"]],
             "DTLD_US_test": [r for r in read("us", "test") if r["kept"]],

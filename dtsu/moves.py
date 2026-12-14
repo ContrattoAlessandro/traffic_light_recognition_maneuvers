@@ -9,7 +9,6 @@ directly, where R reads the pictogram and the junction and lets a fixed rule ass
 the highest-scoring light wins. Ground-truth boxes through it reproduce every label of the benchmark, so all of M's
 errors are detection, class and relevance errors.
 """
-import json
 import os
 
 import torch
@@ -17,7 +16,8 @@ from torch.utils.data import DataLoader
 from torchvision.ops import box_convert, nms
 
 from . import DIRECTIONS
-from .model import MIN_SCORE, NMS_IOU, _Frames, _Sized, run_args
+from .jsonio import read_json
+from .model import MIN_SCORE, NMS_IOU, _Frames, _Sized, encode_code, run_args
 from .rules import LAMP_COLORS, PICTOGRAMS
 
 IRRELEVANT = "irrelevant"
@@ -54,7 +54,7 @@ def assign_scored(dets, side="right", near_turn="dedicated"):
 
 def class_names(run):
     """The class list of a run's training export (``scripts/export_moves_set.py``)."""
-    return json.load(open(os.path.join(run_args(run)["dataset_dir"], "class_names.json")))
+    return read_json(os.path.join(run_args(run)["dataset_dir"], "class_names.json"))
 
 
 def is_moves_run(run):
@@ -119,7 +119,7 @@ def attribute_codes(names):
     out = []
     for n in names:
         moves, color = parse_class(n)
-        out.append(circle * 6 + (moves is not None) * 3 + LAMP_COLORS.index(color))
+        out.append(encode_code(circle, int(moves is not None), LAMP_COLORS.index(color)))
     return torch.tensor(out)
 
 
