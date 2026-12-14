@@ -2602,3 +2602,38 @@ of copies.
   `results/M.json` (43 values) and `results/ablation_recipe/F7_vs_M.json` (159 values) exactly, and the new code gives
   the same files as the old one (883, 290 and 168 values, detection cells included).
 - ruff and the unit tests pass (76 tests).
+
+## The seed runs move to Google Colab (2026-12-14, no training yet)
+
+**Decision.** R seeds 1-2 and M seeds 1-2 (about 45 h on the RTX 5070) are trained on a Colab GPU (A100), so that
+the reference machine stays free. Nothing of the protocol changes: the same code (R's at 963205d, the commit that
+started R seed 1, whose training code is unchanged since; M's at tag `pre-cleanup`), the same training sets and
+images, the same pretrained RF-DETR Medium file, Python 3.12.10 with every package at the reference machine's version,
+the commands of `scripts/seeds_queue.sh`. R seed 1 resumes from its end-of-epoch-0 checkpoint of 2026-11-22. The four
+runs are evaluated on the reference machine. Method and checks: `colab/README.md`. (R seed 1's epoch 0 stays the one
+trained on the RTX 5070.)
+
+**A seed does not make a run reproducible.** Before choosing the check, each training was launched twice on the
+reference machine with the same seed and stopped once set up (`colab/probe.py`):
+- the batch order differs between launches, for R and for M: RF-DETR shuffles the training set with the global torch
+  generator, whose state when the loader starts is not fixed by the seed;
+- R's attribute heads (`class_embed.attrs`) start from different weights, since they are initialised outside the
+  seeded part; every other parameter is identical;
+- the settings (`args.json`), the training pipeline on 16 fixed images with fixed random draws, and the eval-mode
+  losses on them are identical bit for bit (for R from scratch, apart from the attribute losses).
+So no rerun repeats an earlier run, on any machine: the seeds are independent repetitions of the recipe, which is
+what the protocol needs (the spread between runs). This holds for the published runs too.
+
+**Check on Colab.** In every session, before training, the probe runs the three trainings (R from scratch, M from
+scratch, R seed 1 resumed) and `colab/compare.py` requires, against the reference machine:
+- the same package versions and rfdetr sources;
+- the same `args.json` and model structure;
+- the same pretrained parameters (for the resumed run, the same parameters);
+- the same pipeline output, bit for bit;
+- losses within the arithmetic of another GPU (3 x the reference machine's own bf16-vs-float32 difference, which has
+  a median of 0.5-1.3 %, or 0.5 %).
+The package's files are checked by SHA-256. The GPU of every session is written to the run's `colab_sessions.log`.
+
+**What differs.** The GPU, hence the rounding of every operation. This is the same kind of difference as between two
+launches on one machine, and smaller than the difference the batch order already makes. R seed 0 and M were trained
+on the RTX 5070, seeds 1-2 of both models on Colab, so the R-against-M comparison is balanced within each seed.
