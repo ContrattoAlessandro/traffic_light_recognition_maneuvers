@@ -1,6 +1,6 @@
 """Compare two fingerprints of colab/probe.py (the reference machine and another one): PASS when both train the same run.
 
-Required equal: the packages and their versions (except the CUDA runtime wheels that only Linux installs), the rfdetr
+Required equal: the packages and their versions (except the installer and the CUDA runtime wheels that only Linux installs), the rfdetr
 sources, the settings in args.json (except paths), the model structure, every parameter group (except, for a fresh R,
 the attribute heads, which differ on every launch even on one machine), the training pipeline on the 16 fixed images,
 and the training set's length. The losses must agree within the arithmetic of a different GPU: per component, within
@@ -14,6 +14,7 @@ import json
 import sys
 
 LINUX_ONLY = ("nvidia-", "triton", "cuda-")
+INSTALLERS = ("pip", "uv")  # the installer itself, not used by training
 PATH_ARGS = ("dataset_dir", "out_dir", "resume")
 ATTR_LOSSES = ("loss_picto", "loss_color", "loss_junction")
 
@@ -29,8 +30,8 @@ def main(ref_path, new_path):
             f"python {er['python']} vs {en['python']}")
     if er["torch"] != en["torch"]:
         (fail if er["torch"].split("+")[0] != en["torch"].split("+")[0] else warn).append(f"torch {er['torch']} vs {en['torch']}")
-    pr = {k: v for k, v in er["packages"].items() if not k.startswith(LINUX_ONLY) and k not in ("torch", "torchvision")}
-    pn = {k: v for k, v in en["packages"].items() if not k.startswith(LINUX_ONLY) and k not in ("torch", "torchvision")}
+    pr = {k: v for k, v in er["packages"].items() if not k.startswith(LINUX_ONLY) and k not in ("torch", "torchvision", *INSTALLERS)}
+    pn = {k: v for k, v in en["packages"].items() if not k.startswith(LINUX_ONLY) and k not in ("torch", "torchvision", *INSTALLERS)}
     for k in sorted(set(pr) | set(pn)):
         if pr.get(k) != pn.get(k):
             fail.append(f"package {k}: {pr.get(k)} vs {pn.get(k)}")
