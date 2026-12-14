@@ -21,6 +21,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from dtsu.jsonio import read_json  # noqa: E402
 from dtsu.junction import audit_estimates, self_agreement, stratum_rates, wilson  # noqa: E402
 
 DATASETS = {"DTLD_test": ("DTLD_J_route", "DTLD_J_size", "DTLD_N", "DTLD_N_noroute"), "A_val": ("A_J", "A_N"),
@@ -84,8 +85,8 @@ def main():
     ap.add_argument("--out", default="results/junction_audit.json")
     args = ap.parse_args()
     items = [json.loads(line) for line in open(args.key)]
-    population = json.load(open(args.population))
-    answers = json.load(open(args.answers))["answers"]
+    population = read_json(args.population)
+    answers = read_json(args.answers)["answers"]
     out = {"key": args.key, "answers": args.answers, **score(items, population, answers)}
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w") as f:

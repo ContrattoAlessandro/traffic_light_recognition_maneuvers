@@ -5,12 +5,12 @@
   python scripts/make_tables.py --recipe             # recipe ablation M -> F7 -> F8 -> W -> WF -> R, F8F, S
 """
 import argparse
-import json
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu.experiments import EXPERIMENTS, LATENCY_MS, RESULTS, STEPS  # noqa: E402
+from dtsu.jsonio import read_json  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results")
 MANEUVER_ROWS = (("A_val", "OpenLane-V2 A val, US rule + lane-topology prior"), ("A_val_camera_only", "OpenLane-V2 A val, US rule, camera only"),
@@ -25,7 +25,7 @@ OOD_AP = ("lisa_day", "lisa_night", "s2tld_720p", "s2tld_1080p", "vzc_all")  # i
 
 
 def load(name):
-    return json.load(open(os.path.join(ROOT, name)))
+    return read_json(os.path.join(ROOT, name))
 
 
 def f(x, d=3):
@@ -83,7 +83,7 @@ def resolution_table():
     print("\nR minus the other resolution, paired on the same frames / lights, with cluster-bootstrap 95% CIs:\n")
     print("| | ΔTSS A val | ΔTSS B val | ΔTSS DTLD test | ΔFalse-Go B val | ΔPictogram macro (DTLD) |")
     print("|---|---|---|---|---|---|")
-    ci = lambda x, k="d_tss": f"{x[k]:+.3f} [{x[k + '_ci95'][0]:+.3f}, {x[k + '_ci95'][1]:+.3f}]"  # noqa: E731
+    ci = lambda x, k="d_tss": f"{x[k]:+.3f} [{x[k + '_ci95'][0]:+.3f}, {x[k + '_ci95'][1]:+.3f}]"
     for res, p in pairs.items():
         mv, pm = p["maneuvers"], p["attributes"]["DTLD_test"]["picto_macro"]
         print(f"| 1280 − {res} | {ci(mv['A_val'])} | {ci(mv['B_val'])} | {ci(mv['DTLD_test'])} | {ci(mv['B_val'], 'd_false_go')} | "
@@ -111,7 +111,7 @@ def recipe_table():
     """M -> F7 -> F8 -> W -> WF -> R, plus F8F (the flip without class weights) and S (1536 px): each step pairs a
     model with the one it changes (``dtsu.experiments.STEPS``)."""
     order = ("M", "F7", "F8", "W", "F8F", "WF", "R", "S")
-    cm = lambda m, k, x: f"{f(m[k + '_camera_only'][x])} / {f(m[k][x])}"  # noqa: E731  camera only / + lane-topology prior
+    cm = lambda m, k, x: f"{f(m[k + '_camera_only'][x])} / {f(m[k][x])}"  # camera only / + lane-topology prior
     print("All rows are single-seed (seed 0; M is the original, unseeded run). OpenLane-V2 cells: camera only / with the "
           f"lane-topology prior. OOD AP: mean center AP over {', '.join(OOD_AP)}, out of domain for every row. "
           "M is scored on DTLD under the route labels, the others with the junction rule (their difference is in the "

@@ -26,6 +26,7 @@ from PIL import Image
 from torchvision.ops import box_convert
 
 from . import DIRECTIONS
+from .jsonio import read_json
 from .paths import ANNOTATIONS, DATASETS, LABELS, OPENLANE, SPLITS
 from .rules import ARROW_MOVES, STATE, ground_truth
 
@@ -105,7 +106,7 @@ def dtld_records(split):
     ground truth ("color"), or the reason the frame is not scored ("excluded")."""
     raw, jpg = os.path.join(DATASETS, "DTLD", "v2.0"), os.path.join(DATASETS, "DTLD_jpg", split)
     out = []
-    for im in json.load(open(os.path.join(raw, f"DTLD_{split}.json")))["images"]:
+    for im in read_json(os.path.join(raw, f"DTLD_{split}.json"))["images"]:
         path = im["image_path"].replace("\\", "/")
         boxes = dtld_boxes(im)
         gt, why = ground_truth(boxes)
@@ -116,7 +117,7 @@ def dtld_records(split):
 
 
 def dtld_tune_sessions():
-    return set(json.load(open(os.path.join(SPLITS, "dtld_tune_sessions.json")))["tune"])
+    return set(read_json(os.path.join(SPLITS, "dtld_tune_sessions.json"))["tune"])
 
 
 def dtld_junction_path(split):
@@ -124,20 +125,16 @@ def dtld_junction_path(split):
     return os.path.join(LABELS, f"dtld_junction_{split}.jsonl")
 
 
-def read_jsonl(path):
-    with open(path) as f:
-        return [json.loads(l) for l in f]
-
-
-def write_jsonl(path, records):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
-        f.writelines(json.dumps(r) + "\n" for r in records)
-
-
 # ------------------------------------------------------------------ ATLAS
 ATLAS_CAMERAS = ("front_medium", "front_tele", "front_wide")
 ATLAS_STATES = ("red_yellow", "red", "yellow", "green")  # longest suffix first
+
+
+def _atlas_classes(base):
+    """Class id -> name of ATLAS_classes.yaml. BaseLoader keeps every value a string: safe_load would read the class
+    name "off" as False."""
+    names = yaml.load((Path(base) / "ATLAS_classes.yaml").read_text(), Loader=yaml.BaseLoader)["names"]
+    return {int(k): v for k, v in names.items()}
 
 
 def _atlas_class(name):
@@ -163,8 +160,7 @@ def atlas_train_frames():
     """ATLAS train, one dict per image: image, size, session (camera + 10-minute window), lamps (box, state, pictogram).
     Boxes are clipped to the image; each image's size is read from the file (some frames are cropped)."""
     base = Path(DATASETS) / "ATLAS_full" / "ATLAS"
-    # BaseLoader keeps every value a string: safe_load would read the class name "off" as False
-    classes = {int(k): v for k, v in yaml.load((base / "ATLAS_classes.yaml").read_text(), Loader=yaml.BaseLoader)["names"].items()}
+    classes = _atlas_classes(base)
     out = []
     for cam in ATLAS_CAMERAS:
         img_dir = base / "train" / cam / "images"
@@ -188,20 +184,21 @@ def atlas_train_frames():
 
 
 def atlas_heldout_sessions():
-    return set(json.load(open(os.path.join(SPLITS, "atlas_heldout_sessions.json")))["held_out"])
+    return set(read_json(os.path.join(SPLITS, "atlas_heldout_sessions.json"))["held_out"])
 
 
 def atlas_test():
-    """ATLAS test images. Boxes use each camera's first image size and are not clipped (as in every reported result)."""
+    """ATLAS test images: per lamp a color (None for "off" lamps: ignore box) and the arrow directions (None for
+    circles). Every test image of a camera has the same size, so boxes are scaled by the camera's first image; they
+    are not clipped (as in every reported result)."""
     root = os.path.join(DATASETS, "ATLAS_full", "ATLAS")
-    names = yaml.safe_load(open(os.path.join(root, "ATLAS_classes.yaml")))["names"]
+    names = _atlas_classes(root)
 
     def parse(name):
-        if name in ("off", False):  # safe_load reads a bare off as False
+        state, picto = _atlas_class(name)
+        if state == "off":
             return None, None
-        color = "red" if name.endswith("red_yellow") else name.rsplit("_", 1)[1]
-        shape = name[: -len("_red_yellow")] if name.endswith("red_yellow") else name.rsplit("_", 1)[0]
-        return color, (None if shape == "circle" else set(shape.split("_")[1:]))
+        return STATE[state], (None if picto == "circle" else set(picto.split("_")[1:]))
 
     out = []
     for cam in ("front_wide", "front_medium", "front_tele"):
@@ -235,7 +232,7 @@ def bdd_train_frames():
     w, h = BDD_SIZE
     state = {"green": "green", "red": "red", "yellow": "yellow", "none": "unknown"}
     out = []
-    for im in json.load(open(_bdd_json("train"), encoding="utf-8")):
+    for im in read_json(_bdd_json("train")):
         lamps = []
         for l in im.get("labels") or []:
             if l["category"] != "traffic light" or "box2d" not in l:
@@ -253,7 +250,7 @@ def bdd_train_frames():
 def bdd_val():
     colors = {"red": "red", "yellow": "yellow", "green": "green"}  # "none" -> ignore
     out = []
-    for im in json.load(open(_bdd_json("val"))):
+    for im in read_json(_bdd_json("val")):
         tl = [l for l in im["labels"] or [] if l["category"] == "traffic light"]
         out.append({"path": _bdd_image("val", im["name"]), "group": im["attributes"]["timeofday"],
                     "boxes": torch.tensor([[l["box2d"][k] for k in ("x1", "y1", "x2", "y2")] for l in tl], dtype=torch.float32).reshape(-1, 4),
@@ -294,7 +291,7 @@ def s2tld():
     colors = {"red": "red", "yellow": "yellow", "green": "green"}  # off / wait on -> ignore
     out = []
     for ann in sorted(glob.glob(os.path.join(root, "ann", "*.json"))):
-        j = json.load(open(ann))
+        j = read_json(ann)
         objs = [o for o in j["objects"] if o["geometryType"] == "rectangle"]
         boxes = []
         for o in objs:
@@ -313,7 +310,7 @@ def vzc():
     root = os.path.join(DATASETS, "VZC_TLD")
     out = []
     for split in ("test", "train"):
-        coco = json.load(open(os.path.join(root, "labels", f"{split}_v1.json")))
+        coco = read_json(os.path.join(root, "labels", f"{split}_v1.json"))
         cats = {c["id"]: c["name"] for c in coco["categories"]}
         by_image = {}
         for a in coco["annotations"]:

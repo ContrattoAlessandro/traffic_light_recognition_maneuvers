@@ -23,6 +23,7 @@ from torchvision.ops import box_convert, nms
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu import DIRECTIONS, factorized, labels_dtld, moves, sources  # noqa: E402
+from dtsu.jsonio import read_jsonl  # noqa: E402
 from dtsu.model import NMS_IOU, load_image, load_model, run_args  # noqa: E402
 from dtsu.rules import LAMP_COLORS, PICTOGRAMS, junction_rule, us_rule  # noqa: E402
 
@@ -53,8 +54,8 @@ def pick_frames(seed=0):
             out.append({"set": f"OpenLane-V2 {s} val", "domain": "in distribution", "rule": "us", "side": r["traffic_side"],
                         "path": os.path.abspath(os.path.join(r["root"], r["image"])), "gt": r["color"],
                         "gt_boxes": [b["box"] for b in r["boxes"] if b["relevant"]], "id": f"{r['segment_id']} {r['timestamp']}"})
-    route = sources.read_jsonl(labels_dtld.label_path("route", "test"))
-    junction = sources.read_jsonl(sources.dtld_junction_path("test"))
+    route = read_jsonl(labels_dtld.label_path("route", "test"))
+    junction = read_jsonl(sources.dtld_junction_path("test"))
     both = [r for r, j in zip(route, junction) if r["kept"] and j["excluded"] is None]
     for r in rng.sample(both, 2):
         out.append({"set": "DTLD test", "domain": "in distribution", "rule": "german", "side": "right", "path": r["image"],

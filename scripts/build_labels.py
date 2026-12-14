@@ -18,11 +18,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu import labels_dtld, sources  # noqa: E402
+from dtsu.jsonio import read_json, write_jsonl  # noqa: E402
 from dtsu.paths import LABELS, OPENLANE, SPLITS  # noqa: E402
 
 
 def openlane():
-    tune = json.load(open(os.path.join(SPLITS, "openlane_tune_segments.json")))
+    tune = read_json(os.path.join(SPLITS, "openlane_tune_segments.json"))
     for s in ("A", "B"):
         root = os.path.join(OPENLANE, f"subset_{s}")
         data_dict = os.path.join(root, f"data_dict_subset_{s}.json")
@@ -47,9 +48,9 @@ def dtld():
     train = sources.dtld_records("train")
     fit_sessions = {r["segment_id"] for r in train} - tune
     fit = [r for r in train if r["segment_id"] not in tune]
-    sources.write_jsonl(sources.dtld_junction_path("fit"), fit)
-    sources.write_jsonl(sources.dtld_junction_path("tune"), [r for r in train if r["segment_id"] in tune])
-    sources.write_jsonl(sources.dtld_junction_path("test"), sources.dtld_records("test"))
+    write_jsonl(sources.dtld_junction_path("fit"), fit)
+    write_jsonl(sources.dtld_junction_path("tune"), [r for r in train if r["segment_id"] in tune])
+    write_jsonl(sources.dtld_junction_path("test"), sources.dtld_records("test"))
     print(f"DTLD: {len(fit)} fit frames ({len(fit_sessions)} sessions), {len(train) - len(fit)} tune frames ({len(tune)} sessions)", flush=True)
 
 
@@ -58,9 +59,9 @@ def dtld_routes():
     train, test = labels_dtld.route_records("train"), labels_dtld.route_records("test")
     parts = {"fit": [r for r in train if r["segment_id"] not in tune], "tune": [r for r in train if r["segment_id"] in tune], "test": test}
     for part, recs in parts.items():
-        sources.write_jsonl(labels_dtld.label_path("route", part), recs)
+        write_jsonl(labels_dtld.label_path("route", part), recs)
         us = [labels_dtld.to_openlane_protocol(r) for r in recs]
-        sources.write_jsonl(labels_dtld.label_path("us", part), us)
+        write_jsonl(labels_dtld.label_path("us", part), us)
         print(f"DTLD routes {part}: {len(recs)} frames, kept {sum(r['kept'] for r in recs)} (German rules), "
               f"{sum(r['kept'] for r in us)} (D*_US)", flush=True)
 

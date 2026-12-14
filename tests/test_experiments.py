@@ -1,11 +1,11 @@
 """The registry of the paper's models: every ablation step changes exactly what it claims, and the commands built
 from it are those that produced the published runs."""
-import json
 import os
 
 import pytest
 
 from dtsu.experiments import EXPERIMENTS, RESULTS, SOURCES, STEPS, differences, step_command, train_command
+from dtsu.jsonio import read_json
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -60,7 +60,7 @@ def test_published_results_match_the_registry(name):
     path = os.path.join(REPO, "results", file)
     if not os.path.exists(path):
         pytest.skip(f"{file} not written yet")
-    r = json.load(open(path))
+    r = read_json(path)
     sel = r["selection"] if side == "a" else r["reference_selection"]
     assert (sel["epoch"], sel["threshold"]) == EXPERIMENTS[name].selection
 

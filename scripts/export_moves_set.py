@@ -18,6 +18,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu import labels_dtld, sources  # noqa: E402
 from dtsu.evaluation import to_arrays  # noqa: E402
+from dtsu.jsonio import read_jsonl  # noqa: E402
 from dtsu.metrics import evaluate  # noqa: E402
 from dtsu.moves import assign_scored, box_class, parse_class  # noqa: E402
 
@@ -28,7 +29,7 @@ def openlane(part):
 
 
 def dtld_us(part):
-    return [r for r in sources.read_jsonl(labels_dtld.label_path("us", part)) if r["kept"]]
+    return [r for r in read_jsonl(labels_dtld.label_path("us", part)) if r["kept"]]
 
 
 def oracle(records, names):
