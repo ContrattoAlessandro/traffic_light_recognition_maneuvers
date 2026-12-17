@@ -32,13 +32,20 @@ up. It covers:
 
 - the software, with every package version and a hash of the rfdetr sources;
 - `args.json`, with settings, class counts and class weights;
-- the model's structure, and every parameter group except a fresh R's attribute heads;
+- the model's structure, and every parameter group except a fresh R's attribute heads. The backbone's position
+  embedding is resized to the run's resolution on the CPU at launch, so it may differ by the CPU's rounding (relative
+  difference at most 1e-6); every other tensor is compared bit for bit;
 - 16 fixed training images through the training pipeline (decode, resize, photometric jitter, flip with label
   swap), compared bit for bit;
 - the eval-mode losses on those images.
 
-The losses must agree within the arithmetic of a different GPU. Per component the tolerance is 3 times the reference
-machine's own bf16-versus-float32 difference (median 0.5-1.3 %), or 0.5 % if that is larger.
+The losses must agree within the arithmetic of a different GPU. Each component's difference is measured in units of 3
+times the reference machine's own bf16-versus-float32 difference (median 0.5-1.3 %), or of 0.5 % if that is larger. The
+largest one may not exceed what rounding alone gives on the reference machine: the largest of 8 draws with every
+parameter perturbed by 2e-7 relative (`rounding.py`, `reference/rounding.json`; 7.1-7.5 units). Until 2026-12-15 the
+limit was 1 unit, which the reference machine itself fails under that perturbation (EXPERIMENT_LOG 2026-12-15). The loss
+test is coarse: it detects a 1 % perturbation of the parameters, not a 0.1 % one. The parameters, the pipeline, the
+packages and the settings are compared exactly.
 
 `check.sh` runs the probe for R from scratch, M from scratch and the resumed R seed 1. It compares each against the
 reference fingerprints made on the reference machine (`reference/`). Training starts only after all three pass. The
@@ -56,7 +63,8 @@ written to the run's `colab_sessions.log`.
    The reference fingerprints in `colab/reference/` were made on the reference machine with `colab/probe.py` and the
    commands of `colab/check.sh` (two launches each gave the same fingerprints).
 2. Upload the folder `opam_colab` to the root of Google Drive ("My Drive").
-3. Open `colab/seeds.ipynb` in Colab (A100, high RAM) and run its cells: setup, check, training. After a disconnect,
+3. Open `colab/seeds.ipynb` in Colab (A100 or L4, high RAM) and run its cells: setup, check, training. Run them in the
+   foreground: with only background jobs the notebook counts as idle and Colab can reclaim the machine. After a disconnect,
    run them all again. Training resumes from the last finished epoch.
 4. Download `opam_colab/runs/R_seed1`, `R_seed2`, `M_seed1`, `M_seed2` into `runs/` of the reference machine. Then run
    `bash scripts/seeds_queue.sh`. Its training steps are skipped, since the final checkpoints exist, and it evaluates

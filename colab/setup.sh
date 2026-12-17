@@ -27,7 +27,7 @@ $VENV/bin/python -c "import torch; assert torch.cuda.is_available(); print('torc
 for m in R M; do
   if [ ! -d $ROOT/code_$m ]; then
     want=$(python3 -c "import json; print(json.load(open('$PKG/manifest.json'))['commits']['$m'])")
-    got=$(zcat $PKG/code/$m.tar.gz | git get-tar-commit-id)
+    got=$(git get-tar-commit-id < <(zcat $PKG/code/$m.tar.gz))  # no pipe: git stops reading early, pipefail would exit 141
     [ "$got" = "$want" ] || { echo "code/$m.tar.gz is commit $got, not $want"; exit 1; }
     mkdir -p $ROOT/code_$m && tar -xzf $PKG/code/$m.tar.gz -C $ROOT/code_$m
     echo "code_$m: commit $got"

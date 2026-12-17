@@ -7,6 +7,7 @@ PKG=${PKG:-/content/drive/MyDrive/opam_colab}
 ROOT=/content/opam
 PY="/content/venv/bin/python -W ignore -u"
 export DATASETS=$ROOT/datasets PYTHONUTF8=1 HF_HUB_OFFLINE=1
+unset MPLBACKEND  # set by the Colab kernel to a notebook backend that is not in the reference environment
 gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1 | tr ' ' '_')
 stamp=$(date +%F_%H%M)
 mkdir -p $PKG/probes

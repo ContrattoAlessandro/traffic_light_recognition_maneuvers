@@ -110,10 +110,10 @@ def main():
     shutil.copyfile(WEIGHTS, os.path.join(out, "weights", "rf-detr-medium.pth"))
     for f in RESUME:
         shutil.copyfile(os.path.join(REPO, "runs", "R_seed1", f), os.path.join(out, "resume", "R_seed1", f))
-    for f in ("R.json", "M.json", "R1resume.json"):
+    for f in ("R.json", "M.json", "R1resume.json", "rounding.json"):
         shutil.copyfile(os.path.join(args.reference, f), os.path.join(out, "reference", f))
     for f in os.listdir(os.path.join(REPO, "colab")):
-        if os.path.isfile(os.path.join(REPO, "colab", f)) and not f.startswith(("__", ".")) and f != "pack.py":
+        if os.path.isfile(os.path.join(REPO, "colab", f)) and not f.startswith(("__", ".")) and f not in ("pack.py", "rounding.py"):
             shutil.copyfile(os.path.join(REPO, "colab", f), os.path.join(out, "colab", f))
     freeze = subprocess.run([sys.executable, "-m", "pip", "freeze"], capture_output=True, text=True, check=True).stdout
     with open(os.path.join(out, "requirements.txt"), "w", encoding="utf-8", newline="\n") as f:
@@ -124,7 +124,7 @@ def main():
         for f in sorted(names):
             p = os.path.join(dirpath, f)
             rel = os.path.relpath(p, out).replace(os.sep, "/")
-            if rel != "manifest.json":
+            if rel not in ("manifest.json", "colab/seeds.ipynb"):  # Colab saves the notebook again when it is run
                 files[rel] = {"size": os.path.getsize(p), "sha256": sha256(p)}
     code_commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=True).stdout.strip()
     with open(os.path.join(out, "manifest.json"), "w", encoding="utf-8") as f:

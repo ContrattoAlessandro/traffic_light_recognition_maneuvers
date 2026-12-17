@@ -10,6 +10,7 @@ ROOT=/content/opam
 RUNS=/content/runs
 PY="/content/venv/bin/python -W ignore -u"
 export DATASETS=$ROOT/datasets PYTHONUTF8=1 HF_HUB_OFFLINE=1
+unset MPLBACKEND  # set by the Colab kernel to a notebook backend that is not in the reference environment
 [ -f $ROOT/.check_passed ] || { echo "run colab/check.sh first (it must PASS in this session)"; exit 1; }
 mkdir -p $RUNS $PKG/runs
 cp -rnp $PKG/runs/. $RUNS/ 2>/dev/null; find $RUNS -name "*.part" -delete

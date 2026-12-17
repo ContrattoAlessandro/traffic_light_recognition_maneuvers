@@ -13,6 +13,10 @@ or ``tools/train_rfdetr.py`` of tag ``pre-cleanup`` for M), stopped once trainin
   jitter, flip with label swap), hashed as the model receives them;
 - the arithmetic: the loss of the model in eval mode on those 16 images, in batches of 4, with the starting parameters
   (with ``--resume``, the checkpoint's), in the training precision (bf16 autocast) and in float32.
+The position embedding of the backbone is resized to the run's resolution on the CPU at launch, so it carries the CPU's
+rounding: it is also recorded through fixed random projections, and the other tensors of its module in a separate hash.
+``--perturb`` multiplies every parameter by 1 + eps * N(0, 1) before the losses: what rounding alone does to them on one
+machine (``colab/rounding.py``).
 ``colab/compare.py`` then requires equal software, settings, structure, pretrained parameters and pipeline, and
 losses that differ only by the GPU's floating-point arithmetic.
 
@@ -33,6 +37,7 @@ import numpy as np
 import torch
 
 N_IMAGES, BATCH = 16, 4
+POSITION, N_PROJECTIONS = "embeddings.position_embeddings", 40
 
 
 class ProbeDone(Exception):
@@ -101,6 +106,27 @@ def parameters(model):
     return structure.hexdigest(), {g: tensor_hash(items) for g, items in groups.items()}
 
 
+def position_embedding(model):
+    """The resized position embedding through fixed +-1 projections, and its module's hash without it. For two
+    embeddings, the root mean square difference of the projections estimates the norm of their difference."""
+    sd = model.state_dict()
+    key = next(k for k in sorted(sd) if k.endswith(POSITION))
+    v = sd[key].detach().cpu().double().numpy().ravel()
+    rng = np.random.RandomState(0)
+    group = ".".join(key.split(".")[:2])
+    rest = [(k, sd[k]) for k in sorted(sd) if ".".join(k.split(".")[:2]) == group and k != key]
+    return {"group": group, "rest": tensor_hash(rest), "norm": float(np.sqrt((v * v).sum())),
+            "projections": [round(float(((rng.randint(0, 2, v.size) * 2 - 1) * v).sum()), 10) for _ in range(N_PROJECTIONS)]}
+
+
+def perturb(model, eps, seed):
+    g = torch.Generator().manual_seed(seed)
+    with torch.no_grad():
+        for p in model.parameters():
+            if p.is_floating_point():
+                p.mul_((1 + eps * torch.randn(p.shape, generator=g, dtype=torch.float64)).to(p.device))
+
+
 def pipeline_and_loss(trainer, pl_module):
     """Fixed training images through the training pipeline, and the eval-mode loss on them."""
     dm = trainer.datamodule
@@ -140,6 +166,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--script", required=True, help="the training script to run")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--perturb", type=float, default=0.0, help="relative size of the parameter perturbation")
+    ap.add_argument("--perturb-seed", type=int, default=0)
     args = ap.parse_args(argv[:split])
     train_args = argv[split + 1:]
 
@@ -151,6 +179,9 @@ def main():
         def on_train_start(self, trainer, pl_module):
             record["start_epoch"], record["start_step"] = trainer.current_epoch, trainer.global_step
             record["structure"], record["parameters"] = parameters(pl_module.model)
+            record["position_embedding"] = position_embedding(pl_module.model)
+            if args.perturb:
+                perturb(pl_module.model, args.perturb, args.perturb_seed)
             record["pipeline"], record["losses"] = pipeline_and_loss(trainer, pl_module)
             raise ProbeDone
 
