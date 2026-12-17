@@ -2637,3 +2637,66 @@ The package's files are checked by SHA-256. The GPU of every session is written 
 **What differs.** The GPU, hence the rounding of every operation. This is the same kind of difference as between two
 launches on one machine, and smaller than the difference the batch order already makes. R seed 0 and M were trained
 on the RTX 5070, seeds 1-2 of both models on Colab, so the R-against-M comparison is balanced within each seed.
+
+## The Colab check, its criterion changed after a first failure (2026-12-15)
+
+**Two faults of the Colab scripts, fixed.** `colab/setup.sh` stopped with exit code 141 at the commit check
+(`zcat | git get-tar-commit-id` under `pipefail`: git stops reading early). The Colab kernel sets `MPLBACKEND` to a
+notebook backend that is not in the reference environment, so every probe died at import; `check.sh` and
+`run_seeds.sh` now unset it. Neither touches what is trained.
+
+**First check, on an A100: FAIL.** Packages, rfdetr sources, settings, model structure and the 16 training images
+through the pipeline were equal, the images bit for bit. Two requirements were not met:
+- the hash of `backbone.0`, for R and M from scratch. One of its 249 tensors differs, the position embedding, which
+  RF-DETR resizes to the run's resolution on the CPU at launch. Relative difference 2.0e-7 (R) and 7e-8 (M);
+- the losses: largest difference 2.50 (R), 1.79 (M) and 3.30 (R seed 1 resumed) times the tolerance.
+
+**The criterion was wrong, not the machine.** The reference machine fails the same loss test against itself when its
+parameters are multiplied by 1 + 2e-7 N(0, 1), about the rounding of float32. 8 draws per training (`colab/rounding.py`,
+number fixed beforehand), largest loss difference in units of the old tolerance:
+
+| Training | RTX 5070, perturbed by 2e-7 | A100 | L4 |
+|---|---|---|---|
+| R from scratch | 1.45-7.48 | 2.50 | 2.53 |
+| M from scratch | 3.18-7.07 | 1.79 | 3.62 |
+| R seed 1 resumed | 2.78-7.08 | 3.30 | 5.34 |
+
+In float32 the A100 and the RTX 5070 agree to a median of 0.06 % (R), 0.21 % (M) and 0.05 % (R seed 1 resumed) per
+component.
+
+**New criterion** (decided by the user after the A100 result, before the L4 was checked): the position embedding may
+differ by at most 1e-6 relative, every other tensor is still compared bit for bit; the largest loss difference may not
+exceed the largest of the 8 perturbed runs. **Its limit:** the loss test is coarse. With one draw each for M and
+R seed 1 resumed, it detects a 1e-2 perturbation of the parameters (12.4 and 27.3 units) but not 1e-3 or 1e-4. The
+exact comparisons (parameters, pipeline, packages, settings) carry the check.
+
+**The GPU is an L4.** The A100 runtime was reclaimed before training and A100s were hard to get, so the runs are
+trained on an L4 (23 GB, high RAM). On it the check gives ALL PASS with the new criterion (table above).
+
+## The seed runs evaluated: R against M over three runs each (2026-12-17)
+
+**Runs.** R seeds 1-2 and M seeds 1-2 trained on Colab (NVIDIA L4, `ALL PASS` in every session; R seed 2 over two
+sessions, resumed from `last.ckpt`), downloaded from Drive and checked: same arguments as `runs/exp10_R` and
+`runs/rfdetr_m_mix` apart from seed and paths, every epoch present, all weights finite, and R seed 1's epoch 0
+identical byte for byte to the local one. The local R seed 1 (stopped after epoch 0) is kept as
+`runs/R_seed1_local_epoch0`. In M's `args.json` the Colab dataset path was replaced by `data/rfdetr_coco_fit_mix` (same
+`class_names.json`, SHA-256 equal); the original is `args_colab.json`. L4 speed: R 3.45 h per epoch, M 46 min.
+
+**Evaluation** on the RTX 5070 with `scripts/seeds_queue.sh` (all four `exit 0`), then
+`scripts/compare_runs.py` → `results/seeds/R_vs_M.json`. Selections: R seeds 0/1/2 epoch 2 at 0.35/0.40/0.30;
+M seeds 0/1/2 epoch 1/3/1 at 0.25/0.30/0.25.
+
+**Primary cells** (run-averaged, R − M with 95% CI):
+
+| Cell | R TSS | M TSS | ΔTSS [CI] | R FG | M FG | ΔFalse-Go [CI] |
+|---|---|---|---|---|---|---|
+| A val camera only | 0.9255 | 0.9181 | +0.0074 [−0.0025, +0.0176] | 0.102 | 0.138 | −0.036 [−0.069, −0.009] |
+| B val camera only | 0.9153 | 0.9182 | −0.0029 [−0.0150, +0.0084] | 0.091 | 0.107 | −0.015 [−0.036, +0.004] |
+| DTLD route test | 0.9538 | 0.9545 | −0.0007 [−0.0052, +0.0038] | 0.030 | 0.034 | −0.005 [−0.011, +0.001] |
+
+Secondary (topology mask): A val ΔTSS +0.0101 [+0.0019, +0.0192]; B val +0.0037 [−0.0069, +0.0150].
+
+**Claims under the protocol.** "R is non-inferior to M in domain": **not supported** (B val camera-only lower bound
+−0.0150 < −0.01; A val and DTLD pass). "R is better in domain": on no primary cell. "R has lower False-Go": on A val
+camera only. Everything else is reported as point estimates with CIs. The out-of-domain detection AP comparison is
+not part of this file and has not been run yet.
