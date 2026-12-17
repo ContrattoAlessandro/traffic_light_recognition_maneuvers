@@ -2700,3 +2700,44 @@ Secondary (topology mask): A val ΔTSS +0.0101 [+0.0019, +0.0192]; B val +0.0037
 −0.0150 < −0.01; A val and DTLD pass). "R is better in domain": on no primary cell. "R has lower False-Go": on A val
 camera only. Everything else is reported as point estimates with CIs. The out-of-domain detection AP comparison is
 not part of this file and has not been run yet.
+
+## The seed runs out of domain: R against M over three runs each (2026-12-17)
+
+The protocol's secondary comparison, which had no script: `scripts/compare_runs_ood.py` (new) →
+`results/seeds/R_vs_M_ood.json`. Each run at its own selection, from its cached box detections (no inference).
+- Per cell of `dtsu.evaluation.CELLS`: AP of a model = mean of its three runs' center APs; R − M with a cluster
+  bootstrap (2,000 draws, seed 0) that recomputes every run's AP per draw, with the same resampled clusters for all six
+  runs (blocks of 100 frames on LISA and S2TLD, sessions on VZC-TLD, images on BDD100K and ATLAS).
+- The claim's mean: LISA day, LISA night, S2TLD 720p, S2TLD 1080p, VZC-TLD all (`OOD_AP` of `scripts/make_tables.py`).
+- **Check:** with one run per model (R seed 0, original M) the script reproduces the AP and recall of every cell of
+  `results/R.json` and `results/M.json` exactly, and M's VZC decision of the VZC section (0.754 / 0.189 / 0.103).
+- `results/R.json` has no `cache`, so R seed 0's caches are passed with `--r-cache runs/exp10_eval/R`. Without it,
+  `scripts/compare_runs.py` (previous entry) re-inferred R seed 0's A val, B val and DTLD test into
+  `runs/exp10_R/eval`; those files are byte-identical to `runs/exp10_eval/R`, so `R_vs_M.json` stands.
+
+**Mean out-of-domain center AP:** R 0.809, M 0.666, **ΔAP +0.143 [+0.118, +0.161]**.
+**Claim "R detects lights better out of domain": supported** (lower bound > 0).
+
+| Cell | R AP (± sd over runs) | M AP | ΔAP [CI] | Recall R / M | Color acc. R / M |
+|---|---|---|---|---|---|
+| LISA test, day | 0.848 ± 0.009 | 0.741 ± 0.002 | +0.107 [+0.069, +0.145] | 0.92 / 0.90 | 0.999 / 0.992 |
+| LISA test, night | 0.769 ± 0.011 | 0.507 ± 0.013 | +0.262 [+0.225, +0.299] | 0.79 / 0.58 | 0.997 / 0.922 |
+| S2TLD 720p | 0.900 ± 0.010 | 0.790 ± 0.004 | +0.110 [+0.100, +0.120] | 0.95 / 0.92 | 0.995 / 0.986 |
+| S2TLD 1080p | 0.659 ± 0.021 | 0.483 ± 0.009 | +0.175 [+0.060, +0.245] | 0.80 / 0.79 | 0.942 / 0.939 |
+| S2TLD 1080p horizontal | 0.364 ± 0.011 | 0.256 ± 0.009 | +0.107 [+0.038, +0.242] | 0.75 / 0.73 | 0.938 / 0.879 |
+| VZC-TLD all | 0.871 ± 0.001 | 0.808 ± 0.011 | +0.063 [+0.056, +0.070] | 0.70 / 0.70 | 0.937 / 0.910 |
+| VZC-TLD horizontal | 0.565 ± 0.015 | 0.295 ± 0.021 | +0.270 [+0.236, +0.300] | 0.62 / 0.56 | 0.900 / 0.847 |
+| *BDD100K val, all (R's domain)* | 0.865 ± 0.001 | 0.630 ± 0.010 | +0.235 [+0.228, +0.241] | 0.84 / 0.70 | 0.974 / 0.967 |
+| *ATLAS test (R's domain)* | 0.809 ± 0.005 | 0.634 ± 0.007 | +0.175 [+0.166, +0.184] | 0.73 / 0.66 | 0.985 / 0.972 |
+
+Recall, precision and color accuracy are at each run's threshold, averaged over runs (precision is a lower bound where
+lights are unlabelled); BDD100K day / night / horizontal are in the JSON.
+
+**VZC-TLD image decision** (2,988 images, session bootstrap, run-averaged): accuracy R 0.793, M 0.756, Δ +0.037
+[+0.028, +0.047]; False-Go R 0.128, M 0.172, Δ −0.044 [−0.056, −0.034]; False-Stop R 0.093, M 0.123, Δ −0.030
+[−0.046, −0.015]. Described with its CI, no claim (the protocol defines none on VZC). Relevance differs between the
+models (R: junction; M: lane topology), and VZC's "current direction" matches neither.
+
+**Protocol claims now complete:** non-inferior in domain — not supported (B val camera only); better in domain — on
+no primary cell; lower False-Go — A val camera only; better detection out of domain — supported. Left: the
+four-maneuver rows next to Zou et al.
