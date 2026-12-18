@@ -206,6 +206,24 @@ def steps():
     return tabular("lcccccc", rows[:-1])
 
 
+def steps_ood(pairs):
+    """Center AP out of domain, per test set and on average, for pairs of models of the recipe (one run each)."""
+    files = [load(f"ablation_recipe/{a}_vs_{b}_ood.json") for a, b in pairs]
+    rows = ["Test set & " + " & ".join(f"{a}$-${b}" for a, b in pairs) + " \\\\", "\\midrule"]
+    for key, name in OOD:
+        rows.append(f"{name} & " + " & ".join(stacked(d["cells"][key]["d_AP"], d["cells"][key]["d_AP_ci95"]) for d in files) + " \\\\")
+    rows += ["\\midrule", "\\textbf{Mean} & " + " & ".join(stacked(d["mean_ood_AP"]["d"], d["mean_ood_AP"]["d_ci95"]) for d in files) + " \\\\"]
+    return tabular("l" + "c" * len(pairs), rows)
+
+
+def recipe_ood():
+    return steps_ood((("F0", "M"), ("F7", "F0"), ("F8", "F7"), ("F7", "M"), ("F8", "F0")))
+
+
+def paper_recipe_ood():
+    return steps_ood((("F0", "M"), ("F7", "F0"), ("F8", "F7")))
+
+
 def selections():
     d = load("seeds/R_vs_M.json")
     rows = ["Model & Seed & GPU & Epoch & Threshold & $\\TSS$ A~val & $\\TSS$ B~val & $\\TSS$ DTLD & OOD AP \\\\", "\\midrule"]
@@ -270,8 +288,9 @@ def paper_ood():
 
 
 TABLES = {"in_domain": in_domain, "per_direction": per_direction, "ood": ood, "vzc_decision": vzc, "attributes": attributes, "false_go_causes": causes,
-          "recipe": recipe, "recipe_steps": steps, "runs": selections, "epochs": epochs}
-PAPER = {"in_domain": paper_in_domain, "ood": paper_ood, "attributes": attributes, "recipe": recipe, "recipe_steps": steps}
+          "recipe": recipe, "recipe_steps": steps, "recipe_ood": recipe_ood, "runs": selections, "epochs": epochs}
+PAPER = {"in_domain": paper_in_domain, "ood": paper_ood, "attributes": attributes, "recipe": recipe, "recipe_steps": steps,
+         "recipe_ood": paper_recipe_ood}
 
 
 def main():
