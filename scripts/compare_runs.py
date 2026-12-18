@@ -6,7 +6,7 @@ each model's scores are averaged over its runs, and R - M is paired on the same 
 (10,000 draws, seed 0; segments on OpenLane-V2, sessions on DTLD):
 - primary: A val and B val camera only (R: US rule; M: its own decoder) and DTLD test against the route labels
   (R: junction rule; M: German rule), on the frames both labelings score;
-- secondary: A val and B val with the lane-topology mask.
+- secondary: A val and B val with the lane-topology mask, and DTLD test against the junction-rule labels (R's own target).
 The file also holds each model's mean and standard deviation over its runs and the protocol's claims.
 
 By the protocol, the scores are read only when all runs exist: fewer than --min-runs runs per model is refused.

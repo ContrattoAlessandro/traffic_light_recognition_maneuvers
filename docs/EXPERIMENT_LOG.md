@@ -2602,3 +2602,275 @@ of copies.
   `results/M.json` (43 values) and `results/ablation_recipe/F7_vs_M.json` (159 values) exactly, and the new code gives
   the same files as the old one (883, 290 and 168 values, detection cells included).
 - ruff and the unit tests pass (76 tests).
+
+## The seed runs move to Google Colab (2026-12-14, no training yet)
+
+**Decision.** R seeds 1-2 and M seeds 1-2 (about 45 h on the RTX 5070) are trained on a Colab GPU (A100), so that
+the reference machine stays free. Nothing of the protocol changes: the same code (R's at 963205d, the commit that
+started R seed 1, whose training code is unchanged since; M's at tag `pre-cleanup`), the same training sets and
+images, the same pretrained RF-DETR Medium file, Python 3.12.10 with every package at the reference machine's version,
+the commands of `scripts/seeds_queue.sh`. R seed 1 resumes from its end-of-epoch-0 checkpoint of 2026-11-22. The four
+runs are evaluated on the reference machine. Method and checks: `colab/README.md`. (R seed 1's epoch 0 stays the one
+trained on the RTX 5070.)
+
+**A seed does not make a run reproducible.** Before choosing the check, each training was launched twice on the
+reference machine with the same seed and stopped once set up (`colab/probe.py`):
+- the batch order differs between launches, for R and for M: RF-DETR shuffles the training set with the global torch
+  generator, whose state when the loader starts is not fixed by the seed;
+- R's attribute heads (`class_embed.attrs`) start from different weights, since they are initialised outside the
+  seeded part; every other parameter is identical;
+- the settings (`args.json`), the training pipeline on 16 fixed images with fixed random draws, and the eval-mode
+  losses on them are identical bit for bit (for R from scratch, apart from the attribute losses).
+So no rerun repeats an earlier run, on any machine: the seeds are independent repetitions of the recipe, which is
+what the protocol needs (the spread between runs). This holds for the published runs too.
+
+**Check on Colab.** In every session, before training, the probe runs the three trainings (R from scratch, M from
+scratch, R seed 1 resumed) and `colab/compare.py` requires, against the reference machine:
+- the same package versions and rfdetr sources;
+- the same `args.json` and model structure;
+- the same pretrained parameters (for the resumed run, the same parameters);
+- the same pipeline output, bit for bit;
+- losses within the arithmetic of another GPU (3 x the reference machine's own bf16-vs-float32 difference, which has
+  a median of 0.5-1.3 %, or 0.5 %).
+The package's files are checked by SHA-256. The GPU of every session is written to the run's `colab_sessions.log`.
+
+**What differs.** The GPU, hence the rounding of every operation. This is the same kind of difference as between two
+launches on one machine, and smaller than the difference the batch order already makes. R seed 0 and M were trained
+on the RTX 5070, seeds 1-2 of both models on Colab, so the R-against-M comparison is balanced within each seed.
+
+## The Colab check, its criterion changed after a first failure (2026-12-15)
+
+**Two faults of the Colab scripts, fixed.** `colab/setup.sh` stopped with exit code 141 at the commit check
+(`zcat | git get-tar-commit-id` under `pipefail`: git stops reading early). The Colab kernel sets `MPLBACKEND` to a
+notebook backend that is not in the reference environment, so every probe died at import; `check.sh` and
+`run_seeds.sh` now unset it. Neither touches what is trained.
+
+**First check, on an A100: FAIL.** Packages, rfdetr sources, settings, model structure and the 16 training images
+through the pipeline were equal, the images bit for bit. Two requirements were not met:
+- the hash of `backbone.0`, for R and M from scratch. One of its 249 tensors differs, the position embedding, which
+  RF-DETR resizes to the run's resolution on the CPU at launch. Relative difference 2.0e-7 (R) and 7e-8 (M);
+- the losses: largest difference 2.50 (R), 1.79 (M) and 3.30 (R seed 1 resumed) times the tolerance.
+
+**The criterion was wrong, not the machine.** The reference machine fails the same loss test against itself when its
+parameters are multiplied by 1 + 2e-7 N(0, 1), about the rounding of float32. 8 draws per training (`colab/rounding.py`,
+number fixed beforehand), largest loss difference in units of the old tolerance:
+
+| Training | RTX 5070, perturbed by 2e-7 | A100 | L4 |
+|---|---|---|---|
+| R from scratch | 1.45-7.48 | 2.50 | 2.53 |
+| M from scratch | 3.18-7.07 | 1.79 | 3.62 |
+| R seed 1 resumed | 2.78-7.08 | 3.30 | 5.34 |
+
+In float32 the A100 and the RTX 5070 agree to a median of 0.06 % (R), 0.21 % (M) and 0.05 % (R seed 1 resumed) per
+component.
+
+**New criterion** (decided by the user after the A100 result, before the L4 was checked): the position embedding may
+differ by at most 1e-6 relative, every other tensor is still compared bit for bit; the largest loss difference may not
+exceed the largest of the 8 perturbed runs. **Its limit:** the loss test is coarse. With one draw each for M and
+R seed 1 resumed, it detects a 1e-2 perturbation of the parameters (12.4 and 27.3 units) but not 1e-3 or 1e-4. The
+exact comparisons (parameters, pipeline, packages, settings) carry the check.
+
+**The GPU is an L4.** The A100 runtime was reclaimed before training and A100s were hard to get, so the runs are
+trained on an L4 (23 GB, high RAM). On it the check gives ALL PASS with the new criterion (table above).
+
+## The seed runs evaluated: R against M over three runs each (2026-12-17)
+
+**Runs.** R seeds 1-2 and M seeds 1-2 trained on Colab (NVIDIA L4, `ALL PASS` in every session; R seed 2 over two
+sessions, resumed from `last.ckpt`), downloaded from Drive and checked: same arguments as `runs/exp10_R` and
+`runs/rfdetr_m_mix` apart from seed and paths, every epoch present, all weights finite, and R seed 1's epoch 0
+identical byte for byte to the local one. The local R seed 1 (stopped after epoch 0) is kept as
+`runs/R_seed1_local_epoch0`. In M's `args.json` the Colab dataset path was replaced by `data/rfdetr_coco_fit_mix` (same
+`class_names.json`, SHA-256 equal); the original is `args_colab.json`. L4 speed: R 3.45 h per epoch, M 46 min.
+
+**Evaluation** on the RTX 5070 with `scripts/seeds_queue.sh` (all four `exit 0`), then
+`scripts/compare_runs.py` → `results/seeds/R_vs_M.json`. Selections: R seeds 0/1/2 epoch 2 at 0.35/0.40/0.30;
+M seeds 0/1/2 epoch 1/3/1 at 0.25/0.30/0.25.
+
+**Primary cells** (run-averaged, R − M with 95% CI):
+
+| Cell | R TSS | M TSS | ΔTSS [CI] | R FG | M FG | ΔFalse-Go [CI] |
+|---|---|---|---|---|---|---|
+| A val camera only | 0.9255 | 0.9181 | +0.0074 [−0.0025, +0.0176] | 0.102 | 0.138 | −0.036 [−0.069, −0.009] |
+| B val camera only | 0.9153 | 0.9182 | −0.0029 [−0.0150, +0.0084] | 0.091 | 0.107 | −0.015 [−0.036, +0.004] |
+| DTLD route test | 0.9538 | 0.9545 | −0.0007 [−0.0052, +0.0038] | 0.030 | 0.034 | −0.005 [−0.011, +0.001] |
+
+Secondary (topology mask): A val ΔTSS +0.0101 [+0.0019, +0.0192]; B val +0.0037 [−0.0069, +0.0150].
+
+**Claims under the protocol.** "R is non-inferior to M in domain": **not supported** (B val camera-only lower bound
+−0.0150 < −0.01; A val and DTLD pass). "R is better in domain": on no primary cell. "R has lower False-Go": on A val
+camera only. Everything else is reported as point estimates with CIs. The out-of-domain detection AP comparison is
+not part of this file and has not been run yet.
+
+## The seed runs out of domain: R against M over three runs each (2026-12-17)
+
+The protocol's secondary comparison, which had no script: `scripts/compare_runs_ood.py` (new) →
+`results/seeds/R_vs_M_ood.json`. Each run at its own selection, from its cached box detections (no inference).
+- Per cell of `dtsu.evaluation.CELLS`: AP of a model = mean of its three runs' center APs; R − M with a cluster
+  bootstrap (2,000 draws, seed 0) that recomputes every run's AP per draw, with the same resampled clusters for all six
+  runs (blocks of 100 frames on LISA and S2TLD, sessions on VZC-TLD, images on BDD100K and ATLAS).
+- The claim's mean: LISA day, LISA night, S2TLD 720p, S2TLD 1080p, VZC-TLD all (`OOD_AP` of `scripts/make_tables.py`).
+- **Check:** with one run per model (R seed 0, original M) the script reproduces the AP and recall of every cell of
+  `results/R.json` and `results/M.json` exactly, and M's VZC decision of the VZC section (0.754 / 0.189 / 0.103).
+- `results/R.json` has no `cache`, so R seed 0's caches are passed with `--r-cache runs/exp10_eval/R`. Without it,
+  `scripts/compare_runs.py` (previous entry) re-inferred R seed 0's A val, B val and DTLD test into
+  `runs/exp10_R/eval`; those files are byte-identical to `runs/exp10_eval/R`, so `R_vs_M.json` stands.
+
+**Mean out-of-domain center AP:** R 0.809, M 0.666, **ΔAP +0.143 [+0.118, +0.161]**.
+**Claim "R detects lights better out of domain": supported** (lower bound > 0).
+
+| Cell | R AP (± sd over runs) | M AP | ΔAP [CI] | Recall R / M | Color acc. R / M |
+|---|---|---|---|---|---|
+| LISA test, day | 0.848 ± 0.009 | 0.741 ± 0.002 | +0.107 [+0.069, +0.145] | 0.92 / 0.90 | 0.999 / 0.992 |
+| LISA test, night | 0.769 ± 0.011 | 0.507 ± 0.013 | +0.262 [+0.225, +0.299] | 0.79 / 0.58 | 0.997 / 0.922 |
+| S2TLD 720p | 0.900 ± 0.010 | 0.790 ± 0.004 | +0.110 [+0.100, +0.120] | 0.95 / 0.92 | 0.995 / 0.986 |
+| S2TLD 1080p | 0.659 ± 0.021 | 0.483 ± 0.009 | +0.175 [+0.060, +0.245] | 0.80 / 0.79 | 0.942 / 0.939 |
+| S2TLD 1080p horizontal | 0.364 ± 0.011 | 0.256 ± 0.009 | +0.107 [+0.038, +0.242] | 0.75 / 0.73 | 0.938 / 0.879 |
+| VZC-TLD all | 0.871 ± 0.001 | 0.808 ± 0.011 | +0.063 [+0.056, +0.070] | 0.70 / 0.70 | 0.937 / 0.910 |
+| VZC-TLD horizontal | 0.565 ± 0.015 | 0.295 ± 0.021 | +0.270 [+0.236, +0.300] | 0.62 / 0.56 | 0.900 / 0.847 |
+| *BDD100K val, all (R's domain)* | 0.865 ± 0.001 | 0.630 ± 0.010 | +0.235 [+0.228, +0.241] | 0.84 / 0.70 | 0.974 / 0.967 |
+| *ATLAS test (R's domain)* | 0.809 ± 0.005 | 0.634 ± 0.007 | +0.175 [+0.166, +0.184] | 0.73 / 0.66 | 0.985 / 0.972 |
+
+Recall, precision and color accuracy are at each run's threshold, averaged over runs (precision is a lower bound where
+lights are unlabelled); BDD100K day / night / horizontal are in the JSON.
+
+**VZC-TLD image decision** (2,988 images, session bootstrap, run-averaged): accuracy R 0.793, M 0.756, Δ +0.037
+[+0.028, +0.047]; False-Go R 0.128, M 0.172, Δ −0.044 [−0.056, −0.034]; False-Stop R 0.093, M 0.123, Δ −0.030
+[−0.046, −0.015]. Described with its CI, no claim (the protocol defines none on VZC). Relevance differs between the
+models (R: junction; M: lane topology), and VZC's "current direction" matches neither.
+
+**Protocol claims now complete:** non-inferior in domain — not supported (B val camera only); better in domain — on
+no primary cell; lower False-Go — A val camera only; better detection out of domain — supported. Left: the
+four-maneuver rows next to Zou et al.
+
+## Four-maneuver rows next to Zou et al. (2026-12-18)
+
+The protocol's last comparison: `scripts/four_maneuver_rows.py` (new) → `results/seeds/four_maneuvers.json`. Same runs,
+selections, cached detections and decoders as the camera-only cells of `R_vs_M.json`; the U-turn copies left in the
+labels and in the predictions. A val: 2,220 frames; A + B val pooled: 3,785. Mean ± sample sd over three runs, no test:
+
+| Model, set | Acc color | Acc pass | EM | TSS | False-Go | False-Stop |
+|---|---|---|---|---|---|---|
+| R, A val | 0.933 ± 0.002 | 0.951 ± 0.002 | 0.884 ± 0.002 | 0.922 ± 0.002 | 0.106 ± 0.014 | 0.032 ± 0.002 |
+| M, A val | 0.926 ± 0.002 | 0.946 ± 0.000 | 0.870 ± 0.005 | 0.914 ± 0.002 | 0.144 ± 0.005 | 0.025 ± 0.001 |
+| R, A+B val | 0.934 ± 0.001 | 0.956 ± 0.001 | 0.870 ± 0.001 | 0.920 ± 0.000 | 0.093 ± 0.006 | 0.025 ± 0.002 |
+| M, A+B val | 0.929 ± 0.003 | 0.952 ± 0.001 | 0.866 ± 0.005 | 0.916 ± 0.002 | 0.120 ± 0.003 | 0.021 ± 0.002 |
+| Zou et al., direction-aware (published, as quoted in the thesis) | 0.902 | 0.936 | 0.803 | 0.880 | 0.137 | 0.042 |
+
+- **Check:** with one run per model (R seed 0, original M) the script gives the single-run rows of the thesis table; its
+  three-maneuver A val metrics equal `R_vs_M.json` exactly, run by run. No new inference.
+- **Reading:** indicative only. Zou et al.'s labels, split (5,147 frames) and filtering are not released, so the gap
+  cannot be attributed to the models. R's False-Go on A val varies over runs (0.091, 0.117, 0.110): the single-run 0.091
+  of the draft was the lowest of the three.
+- The table and the paragraph of chapter 5 (`thesis/`, not tracked) now use these rows.
+
+With this entry every R-against-M comparison of the protocol is done; the exploratory False-Go error analysis is left.
+
+## What breaks in a False-Go, and the maneuvers one by one (2026-12-18, exploratory, no training)
+
+**Causes** (`scripts/false_go_causes.py` → `results/false_go_causes.json`). The last open item of the protocol: the causes
+of the False-Go of R and M on the primary cells, with the logic of Exp 7. The frame's labelled red lights for the ego
+vehicle are matched to the detections above the threshold, and the first broken link is the cause: not found, judged not
+for the ego vehicle, wrong color, or found and read correctly but the rule chose otherwise. The causes are per frame.
+- **Checks.** The False-Go rates equal `R_vs_M.json` run by run. On Exp 7's detections (F7 epoch 4 at 0.20, M, four
+  maneuvers) the logic gives the Exp 7 counts: DTLD identical for both models, B val identical for both, A val within
+  5 cases (the U-turn labels changed since). This shows one thing Exp 7 did not state: F7 was decoded on OpenLane-V2
+  with the junction rule, not with the US rule used since.
+
+Mean False-Go counts over the three runs of each model (runs of R seed 0 / 1 / 2, then M, in the JSON):
+
+| Cell (red maneuvers) | Model | All | Not found | Judged not for ego | Wrong color | Rule chose otherwise | Active (green / yellow) |
+|---|---|---|---|---|---|---|---|
+| A val (1,379) | R | 140.7 | 69.3 | 18.7 | 18.7 | 34.0 | 84.0 |
+| | M | 189.7 | 74.3 | 38.0 | 53.0 | 24.3 | 127.0 |
+| B val (1,342) | R | 122.7 | 43.7 | 36.3 | 3.3 | 39.3 | 25.0 |
+| | M | 143.0 | 37.3 | 55.0 | 12.0 | 38.7 | 32.3 |
+| DTLD route (10,891) | R | 322.3 | 71.0 | 44.3 | 14.3 | 192.7 | 126.0 |
+| | M | 375.3 | 71.7 | 42.7 | 33.7 | 227.3 | 212.3 |
+
+- R's fewer False-Go on A val come from the color (53.0 → 18.7) and the relevance (38.0 → 18.7) of lights that both
+  models find. The red lights not found are as many for R as for M on A val and DTLD, and not fewer on B val, so the
+  better detection of R shows out of domain, not here.
+- Wrong color is the rarest cause for R in every cell but A val, and in every run R has fewer than M on A val (13 / 15 /
+  28 against 61 / 56 / 42).
+- On DTLD the most frequent cause for both is the rule. For R, 58 / 57 / 59 of the False-Go are maneuvers where the
+  junction rule gives no red even from the labelled lights: the rule and the route labels disagree, and no detector could
+  avoid them.
+- On B val about four False-Go in five are missed signals (none predicted), not a predicted green.
+
+**By maneuver** (`scripts/per_direction.py` → `results/seeds/per_direction.json`), mean ± sample sd over three runs. The
+first run of each model gives the single-run table of the thesis draft; the script's means over maneuvers equal
+`R_vs_M.json`.
+
+| Cell | Maneuver | Red labels | Majority color | M Acc color | R Acc color | M False-Go | R False-Go |
+|---|---|---|---|---|---|---|---|
+| A val | straight | 636 | 0.625 | 0.902 ± 0.006 | 0.915 ± 0.002 | 0.107 ± 0.011 | 0.074 ± 0.004 |
+| A val | left | 729 | 0.622 | 0.910 ± 0.002 | 0.923 ± 0.004 | 0.156 ± 0.004 | 0.113 ± 0.019 |
+| A val | right | 14 | 0.977 | 0.981 ± 0.001 | 0.970 ± 0.002 | 0.524 ± 0.149 | 0.810 ± 0.082 |
+| B val | straight | 644 | 0.536 | 0.912 ± 0.002 | 0.926 ± 0.011 | 0.097 ± 0.006 | 0.081 ± 0.019 |
+| B val | left | 661 | 0.544 | 0.935 ± 0.006 | 0.952 ± 0.006 | 0.068 ± 0.003 | 0.055 ± 0.013 |
+| B val | right | 37 | 0.958 | 0.950 ± 0.003 | 0.918 ± 0.010 | 0.955 ± 0.031 | 0.928 ± 0.016 |
+| DTLD route | straight | 3,304 | 0.654 | 0.973 ± 0.002 | 0.978 ± 0.001 | 0.035 ± 0.004 | 0.021 ± 0.002 |
+| DTLD route | left | 4,412 | 0.569 | 0.972 ± 0.002 | 0.949 ± 0.003 | 0.024 ± 0.001 | 0.038 ± 0.004 |
+| DTLD route | right | 3,175 | 0.617 | 0.947 ± 0.003 | 0.960 ± 0.003 | 0.049 ± 0.004 | 0.026 ± 0.005 |
+
+Left on DTLD is the one maneuver where R is clearly behind (color −0.023, False-Go +0.014), and the same maneuver holds
+the cases where the rule disagrees with the route labels. Right on OpenLane-V2 has 14 and 37 red labels: not readable.
+
+**The secondary junction-label cell.** The protocol lists DTLD test against the junction-rule labels as a secondary cell of
+R against M; `R_vs_M.json` did not have it. `scripts/compare_runs.py` now writes it (`DTLD_junction_test`, 11,494
+frames, same cached detections), and the rerun leaves every other cell and the claims unchanged. R 0.957 ± 0.002 against
+M 0.937 ± 0.002 TSS, Δ +0.020 [+0.014, +0.026]; False-Go 0.030 against 0.041, Δ −0.011 [−0.016, −0.007]. It is R's
+training target and not M's, so it supports no claim.
+
+**Note on the sd of the out-of-domain AP.** `R_vs_M_ood.json` stores the population sd over the three runs (ddof 0), which
+is what the entry of 2026-12-17 shows; every other file uses the sample sd (ddof 1). The thesis and paper tables
+(`scripts/make_latex_tables.py`) recompute it with ddof 1 from the stored runs, e.g. LISA day R 0.011 instead of 0.009.
+
+## The pictogram oracle over three maneuvers (2026-12-18, no training, no new label)
+
+The H1 oracle was scored over four maneuvers, while every later result uses three. `scripts/pictogram_oracle.py` scores
+the same hand labels both ways (`results/pictogram_oracle.json`). Over four maneuvers it gives the registered values
+(0.9667 on A val, 0.9589 on B val). Over three: **0.9658** on A val (conservative one-sided bound 0.9475) and **0.9568**
+[0.9369, 0.9650] on B val, against 0.9500 and 0.9608 for the all-circle rule. The reading does not change: the pictogram
+closes part of the gap on A val and none on B val. The thesis now reports the three-maneuver values.
+
+**Correction of the sensitivity row.** The registered analysis "frames with an unclear light left out" (0.9658 / 0.9573)
+counted the left-out frames as zero instead of removing them. Removed properly, it gives 0.9680 / 0.9616 over four
+maneuvers and 0.9669 / 0.9596 over three. The primary values are not affected.
+
+## Exp 13 design: the head or the data? F0, the factorized head without ATLAS (2026-12-18, written before any training)
+
+**Question.** F7 − M changes the head and the data together: the factorized head is what lets ATLAS in, and ATLAS
+comes with it. The paper's message is that partial labels let datasets without maneuver labels in, and that these
+datasets improve detection out of domain (R − M: mean center AP +0.143). Without a run between M and F7, part of that
+gain could come from the head, or from training on more of DTLD, and not from the added datasets.
+
+**Arm.** F0 = F7's recipe without ATLAS: factorized head, DTLD fit + OpenLane-V2 A / B fit (`data/train_dtld_openlane`,
+40,612 images), 1024 px, 5 epochs, batch 4 × 4, lr 1e-4 / 1.5e-4, plain cross-entropy, no flip, seed 0. Command:
+`python scripts/reproduce.py F0 --steps train`. About 5 h on the RTX 5070.
+
+**What F0 − M still mixes.** M trains on 29,954 images: the same 14,977 of OpenLane-V2 and 14,977 DTLD frames drawn for
+D*_US, with maneuver labels. F0 uses all 25,635 DTLD fit frames, with the pictogram and junction labels, and 5 epochs
+instead of 4. So F0 − M is "the head and the DTLD frames it can use", not the head alone. F7 − F0 adds ATLAS only, but
+with it 65 % more gradient steps (67,140 images per epoch against 40,612).
+
+**Selection.** `dtsu.evaluation.select` on the tune splits, as every other row.
+
+**Comparisons.** (1) `python scripts/reproduce.py --ablation F0`: F0 − M and F7 − F0 on the maneuver cells, and F7 − F0 on
+the attributes; (2) the mean out-of-domain center AP (LISA day and night, S2TLD 720p and 1080p, VZC-TLD), the measure
+of the message, with `scripts/compare_runs_ood.py` and one run per side, for F0 − M, F7 − F0 and F7 − M. Single seed,
+descriptive: no claim of the protocol depends on it.
+
+**Reading, fixed now**, on the mean out-of-domain AP with its 95 % CI:
+- if the CI of F7 − F0 is above 0 and that of F0 − M is not: the gain from M to F7 comes from the added dataset, and the
+  message stands as written;
+- if both are above 0: both contribute. The paper reports the two shares of F7 − M and credits the head (with the DTLD
+  frames it can use) next to the datasets;
+- if only F0 − M is above 0: the gain from M to F7 does not need ATLAS, and the message is rewritten around the head;
+  the part left to datasets without maneuver labels is then F8 − F7 (BDD100K);
+- if neither is above 0: not resolved by a single seed, and said so.
+In every case R, the claims of the protocol and the published rows stay as they are. The run-to-run sd of the OOD AP
+cells (up to 0.021, `R_vs_M_ood.json`) is not in these CIs and is quoted next to them.
+
+*Code.* `scripts/compare_runs_ood.py` now accepts a factorized run on the `--m` side (for F7 − F0); nothing changes for
+M's runs. The row F0 and its two steps are in `dtsu/experiments.py`.

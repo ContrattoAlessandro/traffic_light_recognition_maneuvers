@@ -15,4 +15,5 @@ __pycache__/
 # local tooling and documents kept outside the code repository
 .claude/
 Thesis/
+Paper/
 thesis_overleaf.zip

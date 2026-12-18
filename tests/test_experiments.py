@@ -23,8 +23,8 @@ def test_main_chain_reaches_R_one_change_at_a_time():
         if not prev:
             break
         name = prev[0]
-    assert chain[::-1] == ["M", "F7", "F8", "W", "WF", "R"]
-    assert all(len(differences(a, b)) == 1 for a, b in zip(chain[:-2], chain[1:-1]))  # all but M -> F7
+    assert chain[::-1] == ["M", "F0", "F7", "F8", "W", "WF", "R"]
+    assert all(len(differences(a, b)) == 1 for a, b in zip(chain[:-2], chain[1:-1]))  # all but M -> F0
 
 
 def test_flip_without_weights_closes_the_square():

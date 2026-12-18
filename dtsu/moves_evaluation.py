@@ -124,10 +124,18 @@ def common_dtld_frames(route_all, dtld_junction_test):
     return idx
 
 
+def junction_label_frames(dtld_junction_test):
+    """The DTLD test frames whose junction-rule ground truth is settled, with their labels: the target R is trained on
+    and M is not, a secondary cell."""
+    idx = [i for i, j in enumerate(dtld_junction_test) if j["excluded"] is None]
+    return idx, *to_arrays([dtld_junction_test[i]["color"] for i in idx])
+
+
 def factorized_cells(f_run, f_sel, ol, route_all, dtld_junction_test):
     """Publication cells of a factorized run (R) at its selection -> {cell: frame_stats}.
     A val and B val with the US rule, camera only (primary) and with the lane-topology mask (secondary); DTLD test with
-    the junction rule against the route labels, on the common frames. The DTLD detections come from the run's
+    the junction rule against the route labels, on the common frames (primary), and against the junction-rule labels
+    (secondary). The DTLD detections come from the run's
     junction-record cache (same frames, same order as ``route_all``)."""
     e, t = f_sel["epoch"], f_sel["threshold"]
     out = {}
@@ -140,6 +148,8 @@ def factorized_cells(f_run, f_sel, ol, route_all, dtld_junction_test):
     fd = f_run.frames(e, "dtld_test", dtld_junction_test)
     gc, gp = to_arrays([route_all[i]["color"] for i in idx])
     out["DTLD_route_test_common"] = frame_stats(*to_arrays([junction_rule(junction_lights(kept(fd[i], t))) for i in idx]), gc, gp)
+    idx, gc, gp = junction_label_frames(dtld_junction_test)
+    out["DTLD_junction_test"] = frame_stats(*to_arrays([junction_rule(junction_lights(kept(fd[i], t))) for i in idx]), gc, gp)
     return out
 
 
@@ -156,6 +166,8 @@ def moves_cells(m_run, m_sel, ol, route_all, dtld_junction_test):
     md = m_run.frames(e, "DTLD_route_test_all", route_all)
     gc, gp = to_arrays([route_all[i]["color"] for i in idx])
     out["DTLD_route_test_common"] = frame_stats(*to_arrays([frame_colors(md[i], m_run.names, t, "right", "signal") for i in idx]), gc, gp)
+    idx, gc, gp = junction_label_frames(dtld_junction_test)
+    out["DTLD_junction_test"] = frame_stats(*to_arrays([frame_colors(md[i], m_run.names, t, "right", "signal") for i in idx]), gc, gp)
     return out
 
 
@@ -164,7 +176,8 @@ def cell_clusters(ol, route_all, dtld_junction_test):
     seg = {n: np.array([r["segment_id"] for r in ol[n][0]]) for n in ("A_val", "B_val")}
     dtld = np.array([route_all[i]["segment_id"] for i in common_dtld_frames(route_all, dtld_junction_test)])
     return {"A_val_camera_only": seg["A_val"], "B_val_camera_only": seg["B_val"], "A_val": seg["A_val"],
-            "B_val": seg["B_val"], "DTLD_route_test_common": dtld}
+            "B_val": seg["B_val"], "DTLD_route_test_common": dtld,
+            "DTLD_junction_test": np.array([dtld_junction_test[i]["segment_id"] for i in junction_label_frames(dtld_junction_test)[0]])}
 
 
 def paired_cells(m_run, m_sel, f_run, f_sel, ol, dt, route_all, dtld_junction_test):
@@ -189,7 +202,7 @@ def compare(a_stats, b_stats, clusters):
 
 # ------------------------------------------------------------------ several runs of each model (publication protocol)
 PRIMARY = ("A_val_camera_only", "B_val_camera_only", "DTLD_route_test_common")
-SECONDARY = ("A_val", "B_val")  # with the lane-topology mask ("with map prior")
+SECONDARY = ("A_val", "B_val", "DTLD_junction_test")  # lane-topology mask ("with map prior"); R's own DTLD target
 METRICS = ("tss", "false_go", "acc_color", "acc_pass", "em", "false_stop")
 
 
