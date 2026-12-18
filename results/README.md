@@ -32,9 +32,17 @@ Recipe ablation (`ablation_recipe/`, single seed, re-scored from the existing de
 | `F8_vs_F7.json` | F8, + BDD100K train (`runs/exp8_bdd_F`, epoch 3, threshold 0.45) | F7 (`runs/exp7_multi_F`, epoch 3, threshold 0.25) |
 | `W_vs_F8.json` | W, + class weights (`runs/exp9_W`, epoch 1, threshold 0.25) | F8 |
 | `WF_vs_W.json` | WF, + label-swapping flip (`runs/exp9_WF`, epoch 4, threshold 0.35) | W |
+| `F0.json` | F0, the factorized head on DTLD + OpenLane-V2 (`runs/exp13_F0`, epoch 3, threshold 0.20; Exp 13) | – |
+| `F0_vs_M.json` | F0 (`scripts/evaluate_moves.py --reference`, as `F7_vs_M.json`) | M |
+| `F7_vs_F0.json` | F7, + ATLAS | F0 |
+| `R_vs_F0.json` | R | F0 |
 | `F7_vs_M.json` | F7 (`scripts/evaluate_moves.py --reference`; the cells of the publication protocol, DTLD under the route labels) | M |
 | `F8F_vs_F8.json` | F8F, + label-swapping flip without class weights (`runs/exp12_F8F`, Exp 12) | F8 |
 | `WF_vs_F8F.json` | WF | F8F |
+
+Out-of-domain detection of the first steps (Exp 13, `scripts/compare_runs_ood.py` with one run per side; the keys "R" and
+"M" name the first and the second model): `F0_vs_M_ood.json`, `F7_vs_F0_ood.json`, `F7_vs_M_ood.json`,
+`F8_vs_F7_ood.json`, `F8_vs_F0_ood.json`.
 
 Other pre-registered analyses (no training; `docs/EXPERIMENT_LOG.md`, 2026-12-02):
 

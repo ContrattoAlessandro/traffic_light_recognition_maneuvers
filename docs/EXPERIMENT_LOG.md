@@ -2874,3 +2874,47 @@ cells (up to 0.021, `R_vs_M_ood.json`) is not in these CIs and is quoted next to
 
 *Code.* `scripts/compare_runs_ood.py` now accepts a factorized run on the `--m` side (for F7 − F0); nothing changes for
 M's runs. The row F0 and its two steps are in `dtsu/experiments.py`.
+
+## Exp 13 result: both the head and the data (2026-12-18)
+
+F0 trained on the RTX 5070 in 4 h 38 min (run `runs/exp13_F0`, moved there from `runs/F0` after the evaluation).
+Selection on the tune splits: epoch 3, threshold 0.20 (tune mean 0.9344). One run per model, 95% CIs over test frames.
+
+| Mean out-of-domain center AP | First | Second | Difference |
+|---|---|---|---|
+| F0 − M | 0.733 | 0.671 | **+0.063 [+0.047, +0.076]** |
+| F7 − F0 | 0.755 | 0.733 | **+0.021 [+0.003, +0.034]** |
+| F7 − M | 0.755 | 0.671 | +0.084 [+0.057, +0.102] |
+
+| Maneuver cell (camera only) | F0 − M, ΔTSS | F0 − M, ΔFalse-Go | F7 − F0, ΔTSS | F7 − F0, ΔFalse-Go |
+|---|---|---|---|---|
+| A val | +0.011 [−0.000, +0.024] | −0.054 [−0.100, −0.017] | −0.010 [−0.022, +0.004] | +0.009 [−0.019, +0.032] |
+| B val | +0.012 [+0.000, +0.025] | −0.031 [−0.060, −0.007] | −0.035 [−0.055, −0.016] | +0.023 [−0.013, +0.067] |
+| DTLD test (route labels; junction rule for F7 − F0) | +0.000 [−0.005, +0.006] | −0.009 [−0.016, −0.003] | −0.001 [−0.005, +0.003] | +0.001 [−0.004, +0.006] |
+
+**Reading.** Both intervals are above 0, the second case fixed above: the head (with the DTLD frames F0 uses) and ATLAS
+both contribute, and the paper credits both. Of F7 − M, 0.063 is F0 − M and 0.021 is ATLAS. The run-to-run standard
+deviation of the mean OOD AP is 0.004 for R and 0.005 for M (single cells: up to 0.025 with ddof 1); that of F0 and F7
+is not known. ATLAS's gain is on LISA night (+0.087) and S2TLD 720p (+0.032) only.
+
+**Added after the reading** (same script, existing caches, descriptive): the remaining step and the two datasets without
+maneuver labels together. F8 − F7 +0.052 [+0.036, +0.068]; F8 − F0 **+0.073 [+0.060, +0.083]**. So of the 0.136 between M
+and F8, about half comes with the head and the larger share of DTLD, about half with ATLAS and BDD100K.
+
+**What F0 − M is not.** It is not the effect of the head alone: F0 sees 10,658 more DTLD images and one more epoch. On
+DTLD alone, with the same images, the factorized head was 0.011 above joint classes on LISA (Exp 6: 0.747 against 0.736).
+
+**In domain the added datasets do not help.** F0 has the highest B val TSS of the 1024 px models (0.933) and the lowest A
+val False-Go of the table (0.083). ATLAS lowers B val TSS, the DTLD pictogram macro recall (−0.026 [−0.044, −0.008]) and
+the LISA left arrows (0.417 → 0.299), and more round lights of OpenLane-V2 are read as arrows (0.064 → 0.118). R against F0
+(added after the reading, `R_vs_F0.json`): ΔTSS A val −0.004 [−0.014, +0.004], B val **−0.019 [−0.041, −0.002]**, DTLD
++0.005 [+0.000, +0.010]; DTLD pictogram macro +0.066 [+0.050, +0.084]. R buys detection out of domain and arrows on DTLD, at a
+cost on B val. F0 is a single run chosen for a question and not a candidate model; no claim is made for it, and the
+protocol's claims on R and M do not change.
+
+**Consequence for the texts.** "The gain comes from the datasets that partial labels let in" becomes "about half from the
+factorized head on the same two datasets, about half from the datasets without maneuver labels". The missing in-domain gain can
+no longer be put down to the ceiling of the pictogram rules alone: F0 has the same rules and is not behind M.
+
+Files: `results/ablation_recipe/F0.json`, `F0_vs_M.json`, `F7_vs_F0.json`, `R_vs_F0.json`, `F0_vs_M_ood.json`, `F7_vs_F0_ood.json`,
+`F7_vs_M_ood.json`, `F8_vs_F7_ood.json`, `F8_vs_F0_ood.json`.
