@@ -9,9 +9,9 @@ The models:
   class-weighted cross-entropy, the label-swapping flip, input 1280. Three seeds.
 - **M**, the baseline: the same detector with joint ``<moves>|<color>`` classes on OpenLane-V2 and D*_US (the data
   with maneuver labels), input 1024. Three seeds.
-- The recipe ablation, one change per step: M -> F7 -> F8 -> W -> WF -> R, with F8F (F8 + flip, no class weights)
-  as the other order of the two long-tail steps, and S (input 1536) as the alternative to R that was not chosen.
-  Single seed (seed 0).
+- The recipe ablation, one change per step: M -> F0 -> F7 -> F8 -> W -> WF -> R, with F8F (F8 + flip, no class
+  weights) as the other order of the two long-tail steps, and S (input 1536) as the alternative to R that was not
+  chosen. F0 separates the head from the first dataset without maneuver labels (ATLAS). Single seed (seed 0).
 
 Published runs keep the folder names of the research log (``docs/EXPERIMENT_LOG.md``), so every number can be traced
 to its entry. A model whose ``run`` is None has not been trained yet; ``scripts/reproduce.py`` writes it to
@@ -68,6 +68,8 @@ EXPERIMENTS = {e.name: e for e in (
     Experiment("M", "baseline: joint maneuver + color classes, data with maneuver labels only", head="moves",
                sources=MOVES_SOURCES, resolution=1024, epochs=4, class_weights=None, flip_swap=False,
                seeds=(None, 1, 2), run="runs/rfdetr_m_mix", selection=(1, 0.25), log="Exp 5"),
+    Experiment("F0", "factorized head on the two datasets M draws from: DTLD + OpenLane-V2", sources=("dtld", "openlane"),
+               resolution=1024, class_weights=None, flip_swap=False, log="Exp 13"),
     Experiment("F7", "factorized head, partial labels: DTLD + ATLAS + OpenLane-V2", sources=("dtld", "atlas", "openlane"),
                resolution=1024, class_weights=None, flip_swap=False, run="runs/exp7_multi_F", selection=(3, 0.25),
                log="Exp 7"),
@@ -96,9 +98,12 @@ class Step:
     new_side: str = "a"  # side of the file that holds ``new`` ("a" = --run, "b" = --reference)
 
 
-# The rows of the ablation table, in order. Each step but the first changes one thing; M -> F7 changes the head, which
-# is what lets the extra data in, and therefore the data with it (and M has its own number of epochs).
+# The rows of the ablation table, in order. Each step but those from M changes one thing; M -> F0 changes the head, and
+# with it the labels and the DTLD frames it can use (every frame, not only those of D*_US), and M has its own number
+# of epochs. M -> F7 is the same comparison with ATLAS added.
 STEPS = (
+    Step("F0", "M", ("head", "sources", "epochs"), "ablation_recipe/F0_vs_M.json"),
+    Step("F7", "F0", ("sources",), "ablation_recipe/F7_vs_F0.json"),
     Step("F7", "M", ("head", "sources", "epochs"), "ablation_recipe/F7_vs_M.json"),
     Step("F8", "F7", ("sources",), "ablation_recipe/F8_vs_F7.json"),
     Step("W", "F8", ("class_weights",), "ablation_recipe/W_vs_F8.json"),
@@ -112,6 +117,7 @@ STEPS = (
 # Each model's own metrics: (result file relative to results/, side). M's file comes from scripts/evaluate_moves.py.
 RESULTS = {
     "M": ("M.json", "a"),
+    "F0": ("ablation_recipe/F7_vs_F0.json", "b"),
     "F7": ("ablation_recipe/F8_vs_F7.json", "b"),
     "F8": ("ablation_recipe/F8_vs_F7.json", "a"),
     "W": ("ablation_recipe/W_vs_F8.json", "a"),

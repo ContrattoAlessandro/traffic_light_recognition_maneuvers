@@ -11,6 +11,7 @@ the labelled lights. Under each panel: the per-maneuver colors of the model and 
 
 Runs on the CPU by default, so it can run while the GPU trains.
   python scripts/make_examples.py --out docs/examples
+  python scripts/make_examples.py --false-go results/false_go_causes.json --out Thesis/figures   # R's errors by cause
 """
 import argparse
 import os
@@ -23,7 +24,7 @@ from torchvision.ops import box_convert, nms
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu import DIRECTIONS, factorized, labels_dtld, moves, sources  # noqa: E402
-from dtsu.jsonio import read_jsonl  # noqa: E402
+from dtsu.jsonio import read_json, read_jsonl  # noqa: E402
 from dtsu.model import NMS_IOU, load_image, load_model, run_args  # noqa: E402
 from dtsu.rules import LAMP_COLORS, PICTOGRAMS, junction_rule, us_rule  # noqa: E402
 
@@ -44,22 +45,46 @@ def font(size):
 
 
 # ------------------------------------------------------------------ the frames
+CAUSE_ROWS = (("A_val", "not_found", "light not found"), ("A_val", "called_not_relevant", "light judged not for the ego vehicle"),
+              ("B_val", "not_found", "light not found"), ("DTLD_route", "decoder_chose_another", "the rule chooses otherwise"))
+
+
+def openlane_frame(s, r):
+    return {"set": f"OpenLane-V2 {s} val", "domain": "in distribution", "rule": "us", "side": r["traffic_side"],
+            "path": os.path.abspath(os.path.join(r["root"], r["image"])), "gt": r["color"],
+            "gt_boxes": [b["box"] for b in r["boxes"] if b["relevant"]], "id": f"{r['segment_id']} {r['timestamp']}"}
+
+
+def dtld_frame(r):
+    return {"set": "DTLD test", "domain": "in distribution", "rule": "german", "side": "right", "path": r["image"],
+            "gt": r["color"], "gt_boxes": [b["box"] for b in r["boxes"] if b["relevant"]], "id": os.path.basename(r["image"])}
+
+
+def dtld_common():
+    route = read_jsonl(labels_dtld.label_path("route", "test"))
+    junction = read_jsonl(sources.dtld_junction_path("test"))
+    return [r for r, j in zip(route, junction) if r["kept"] and j["excluded"] is None]
+
+
+def false_go_frames(path):
+    """The frames of ``scripts/false_go_causes.py``'s examples, titled with the cause of R's error."""
+    ex, ol = read_json(path)["examples"], sources.openlane_sets()
+    recs = {"A_val": sources.load_records(*ol["A_val"]), "B_val": sources.load_records(*ol["B_val"]), "DTLD_route": dtld_common()}
+    out = []
+    for cell, cause, title in CAUSE_ROWS:
+        r, = (r for r in recs[cell] if os.path.basename(r["image"]) == ex[cell][cause])
+        fr = dtld_frame(r) if cell == "DTLD_route" else openlane_frame(cell[0], r)
+        out.append({**fr, "title": f"{fr['set']}  |  {title}"})
+    return out
+
+
 def pick_frames(seed=0):
     rng = random.Random(seed)
     out = []
     ol = sources.openlane_sets()
     for s in ("A", "B"):
-        recs = sources.load_records(*ol[f"{s}_val"])
-        for r in rng.sample(recs, 2):
-            out.append({"set": f"OpenLane-V2 {s} val", "domain": "in distribution", "rule": "us", "side": r["traffic_side"],
-                        "path": os.path.abspath(os.path.join(r["root"], r["image"])), "gt": r["color"],
-                        "gt_boxes": [b["box"] for b in r["boxes"] if b["relevant"]], "id": f"{r['segment_id']} {r['timestamp']}"})
-    route = read_jsonl(labels_dtld.label_path("route", "test"))
-    junction = read_jsonl(sources.dtld_junction_path("test"))
-    both = [r for r, j in zip(route, junction) if r["kept"] and j["excluded"] is None]
-    for r in rng.sample(both, 2):
-        out.append({"set": "DTLD test", "domain": "in distribution", "rule": "german", "side": "right", "path": r["image"],
-                    "gt": r["color"], "gt_boxes": [b["box"] for b in r["boxes"] if b["relevant"]], "id": os.path.basename(r["image"])})
+        out += [openlane_frame(s, r) for r in rng.sample(sources.load_records(*ol[f"{s}_val"]), 2)]
+    out += [dtld_frame(r) for r in rng.sample(dtld_common(), 2)]
     lisa = sources.lisa_test()
     for group in ("day", "night"):
         it = rng.choice([it for it in lisa if it["group"] == group and any(it["color"])])
@@ -183,7 +208,7 @@ def row(frame, panels):
     d = ImageDraw.Draw(out)
     tag = "IN" if frame["domain"] == "in distribution" else "OUT"
     d.rectangle([0, 0, out.width, head - 4], fill=(40, 60, 110) if tag == "IN" else (120, 50, 30))
-    d.text((8, 6), f"{frame['set']}  |  {frame['domain']}  |  {frame['id']}", fill=(255, 255, 255), font=font(17))
+    d.text((8, 6), frame.get("title", f"{frame['set']}  |  {frame['domain']}  |  {frame['id']}"), fill=(255, 255, 255), font=font(17))
     for i, p in enumerate(panels):
         out.paste(p, (i * (PANEL_W + 12), head))
     return out
@@ -199,12 +224,14 @@ def main():
     ap.add_argument("--m-threshold", type=float, default=0.25)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=8)
+    ap.add_argument("--false-go", metavar="JSON", help="draw the example errors of scripts/false_go_causes.py instead, as examples_false_go.jpg")
+    ap.add_argument("--columns", type=int, default=1, help="examples side by side on a sheet (the paper's figure uses 2)")
     ap.add_argument("--out", default="docs/examples")
     args = ap.parse_args()
     torch.set_num_threads(args.threads)
     os.makedirs(args.out, exist_ok=True)
 
-    frames = pick_frames(args.seed)
+    frames = false_go_frames(args.false_go) if args.false_go else pick_frames(args.seed)
     models = [Model("R", args.r_run, args.r_epoch, args.r_threshold), Model("M", args.m_run, args.m_epoch, args.m_threshold)]
     rows = {"in": [], "out": []}
     for i, fr in enumerate(frames):
@@ -215,16 +242,23 @@ def main():
             ls = m.lights(fr["path"])
             panels.append(panel(img, fr, m.kind, ls, m.decide(ls, fr), cb))
         r = row(fr, panels)
-        r.save(os.path.join(args.out, f"{i:02d}.jpg"), quality=90)
+        if not args.false_go:
+            r.save(os.path.join(args.out, f"{i:02d}.jpg"), quality=90)
         rows["in" if fr["domain"] == "in distribution" else "out"].append(r)
         print(f"{i:02d} {fr['set']}: {fr['id']}", flush=True)
     for k, rs in rows.items():
-        sheet = Image.new("RGB", (rs[0].width, sum(r.height + 10 for r in rs)), (255, 255, 255))
-        y = 0
-        for r in rs:
-            sheet.paste(r, (0, y))
-            y += r.height + 10
-        sheet.save(os.path.join(args.out, f"examples_{k}_distribution.jpg"), quality=88)
+        if not rs:
+            continue
+        # columns filled from the top; one column is the sheet of the thesis
+        per = -(-len(rs) // args.columns)
+        stacks = [rs[j:j + per] for j in range(0, len(rs), per)]
+        sheet = Image.new("RGB", (len(stacks) * (rs[0].width + 24) - 24, max(sum(r.height + 10 for r in st) for st in stacks)), (255, 255, 255))
+        for j, st in enumerate(stacks):
+            y = 0
+            for r in st:
+                sheet.paste(r, (j * (rs[0].width + 24), y))
+                y += r.height + 10
+        sheet.save(os.path.join(args.out, "examples_false_go.jpg" if args.false_go else f"examples_{k}_distribution.jpg"), quality=88)
     print("wrote", args.out)
 
 

@@ -15,6 +15,8 @@ with the box detections of its cache (written by ``scripts/evaluate.py`` / ``scr
   -> no relevant light (acts as go). 3-way accuracy, False-Go = P(not stop | RR), False-Stop = P(stop | RG), averaged
   over runs, R - M with a session bootstrap.
 
+The --m side may also hold factorized runs (the F7 - F0 comparison of the recipe ablation); "M" then names that side.
+
 Example:
   python scripts/compare_runs_ood.py --r results/R.json results/seeds/R_seed1.json results/seeds/R_seed2.json \
       --m results/M.json results/seeds/M_seed1.json results/seeds/M_seed2.json --out results/seeds/R_vs_M_ood.json \
@@ -32,6 +34,7 @@ from dtsu import sources  # noqa: E402
 from dtsu.evaluation import CELLS, Run, clusters_of, horizontal_only, operating_point  # noqa: E402
 from dtsu.jsonio import read_json  # noqa: E402
 from dtsu.model import decode_code  # noqa: E402
+from dtsu.moves import is_moves_run  # noqa: E402
 from dtsu.moves_evaluation import MovesRun  # noqa: E402
 from dtsu.rules import LAMP_COLORS  # noqa: E402
 from dtsu.stats import det_table, weighted_ap  # noqa: E402
@@ -50,7 +53,7 @@ def runs_of(results, caches, cls, kind, workers, device):
         sel = res["selection"]
         cache = caches[i] if caches else res.get("cache")
         out.append({"result": path, "run": res["run"], "epoch": sel["epoch"], "threshold": sel["threshold"], "cache": cache,
-                    "obj": cls(f"{kind}{i}", res["run"], cache, workers, device)})
+                    "obj": (cls if cls is Run or is_moves_run(res["run"]) else Run)(f"{kind}{i}", res["run"], cache, workers, device)})
     return out
 
 

@@ -25,6 +25,7 @@ dependencies = [
 [project.optional-dependencies]
 onnx = ["onnx>=1.23", "onnxruntime>=1.32"]
 dev = ["pytest>=9", "ruff>=0.15"]
+figures = ["matplotlib>=3.11"]
 
 [project.urls]
 Repository = "https://github.com/ContrattoAlessandro/traffic_light_recognition_maneuvers"

@@ -1,12 +1,14 @@
 """Print the README / paper tables (Markdown) from the evaluation files in results/.
 
-  python scripts/make_tables.py                      # main results of R
+  python scripts/make_tables.py                      # the published run of R
+  python scripts/make_tables.py --seeds              # R against M over three runs each
   python scripts/make_tables.py --resolution         # resolution ablation
-  python scripts/make_tables.py --recipe             # recipe ablation M -> F7 -> F8 -> W -> WF -> R, F8F, S
+  python scripts/make_tables.py --recipe             # recipe ablation M -> F0 -> F7 -> F8 -> W -> WF -> R, F8F, S
 """
 import argparse
 import os
 import sys
+from statistics import mean, stdev
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dtsu.experiments import EXPERIMENTS, LATENCY_MS, RESULTS, STEPS  # noqa: E402
@@ -21,6 +23,9 @@ DETECTION = (("atlas_test", "ATLAS test"), ("lisa_day", "LISA test, day"), ("lis
              ("bdd_day", "BDD100K val, day"), ("bdd_night", "BDD100K val, night"), ("bdd_horizontal", "BDD100K val, horizontal lights"),
              ("vzc_all", "VZC-TLD"), ("vzc_horizontal", "VZC-TLD, horizontal lights"))
 TRAINED_ON = {"atlas_test", "bdd_day", "bdd_night", "bdd_horizontal"}
+SEED_CELLS = (("A_val_camera_only", "OpenLane-V2 A val, camera only"), ("B_val_camera_only", "OpenLane-V2 B val, camera only"),
+              ("DTLD_route_test_common", "DTLD test, route labels"), ("A_val", "A val, + lane-topology prior (secondary)"),
+              ("B_val", "B val, + lane-topology prior (secondary)"), ("DTLD_junction_test", "DTLD test, junction-rule labels (secondary)"))
 OOD_AP = ("lisa_day", "lisa_night", "s2tld_720p", "s2tld_1080p", "vzc_all")  # in no training set of M ... S
 
 
@@ -67,6 +72,31 @@ def main_tables(r):
         print(f"| {label}{mark} | {c['lights']:,} | {f(c['a_AP'])} | {f(c['a']['recall'])} | {f(c['a']['precision'])} | {f(c['a']['color_acc'])} |")
 
 
+def seeds_tables():
+    """R against M over the runs of the publication protocol: seeds/R_vs_M.json and seeds/R_vs_M_ood.json."""
+    def pm(v):
+        return f"{mean(v):.3f} ± {stdev(v):.3f}"
+
+    def diff(d, lohi):
+        s = f"{d:+.3f} [{lohi[0]:+.3f}, {lohi[1]:+.3f}]"
+        return f"**{s}**" if lohi[0] * lohi[1] > 0 else s
+
+    cells, ood = load("seeds/R_vs_M.json")["cells"], load("seeds/R_vs_M_ood.json")
+    print("| Test set | Frames | TSS R | TSS M | ΔTSS | False-Go R | False-Go M | ΔFalse-Go |\n|---|---|---|---|---|---|---|---|")
+    for key, name in SEED_CELLS:
+        c = cells[key]
+        p, r, m = c["paired"], c["a_runs"], c["b_runs"]
+        print(f"| {name} | {p['frames']:,} | {pm(r['tss']['runs'])} | {pm(m['tss']['runs'])} | {diff(p['d_tss'], p['d_tss_ci95'])} | "
+              f"{pm(r['false_go']['runs'])} | {pm(m['false_go']['runs'])} | {diff(p['d_false_go'], p['d_false_go_ci95'])} |")
+    print("\n| Test set | Lights | AP R | AP M | ΔAP |\n|---|---|---|---|---|")
+    for key, name in DETECTION:
+        c = ood["cells"][key]
+        name += " ✱" if key in TRAINED_ON else ""
+        print(f"| {name} | {c['lights']:,} | {pm(c['R']['AP_runs'])} | {pm(c['M']['AP_runs'])} | {diff(c['d_AP'], c['d_AP_ci95'])} |")
+    avg = {s: [mean(x) for x in zip(*(ood["cells"][k][s]["AP_runs"] for k in OOD_AP))] for s in "RM"}
+    print(f"| **Mean of the five out-of-domain sets** | | {pm(avg['R'])} | {pm(avg['M'])} | {diff(ood['mean_ood_AP']['d'], ood['mean_ood_AP']['d_ci95'])} |")
+
+
 def resolution_table():
     runs = {1024: load("ablation_resolution/1024.json"), 1280: load("R.json"), 1536: load("ablation_resolution/1536.json")}
     pairs = {1024: load("ablation_resolution/R_vs_1024.json"), 1536: load("ablation_resolution/R_vs_1536.json")}
@@ -108,9 +138,9 @@ def model_row(name):
 
 
 def recipe_table():
-    """M -> F7 -> F8 -> W -> WF -> R, plus F8F (the flip without class weights) and S (1536 px): each step pairs a
+    """M -> F0 -> F7 -> F8 -> W -> WF -> R, plus F8F (the flip without class weights) and S (1536 px): each step pairs a
     model with the one it changes (``dtsu.experiments.STEPS``)."""
-    order = ("M", "F7", "F8", "W", "F8F", "WF", "R", "S")
+    order = ("M", "F0", "F7", "F8", "W", "F8F", "WF", "R", "S")
     cm = lambda m, k, x: f"{f(m[k + '_camera_only'][x])} / {f(m[k][x])}"  # camera only / + lane-topology prior
     print("All rows are single-seed (seed 0; M is the original, unseeded run). OpenLane-V2 cells: camera only / with the "
           f"lane-topology prior. OOD AP: mean center AP over {', '.join(OOD_AP)}, out of domain for every row. "
@@ -162,8 +192,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--resolution", action="store_true")
     ap.add_argument("--recipe", action="store_true", help="the recipe ablation (dtsu.experiments)")
+    ap.add_argument("--seeds", action="store_true", help="R against M over three runs each")
     args = ap.parse_args()
-    if args.recipe:
+    if args.seeds:
+        seeds_tables()
+    elif args.recipe:
         recipe_table()
     elif args.resolution:
         resolution_table()

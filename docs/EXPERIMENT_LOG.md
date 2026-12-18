@@ -2764,3 +2764,113 @@ labels and in the predictions. A val: 2,220 frames; A + B val pooled: 3,785. Mea
 - The table and the paragraph of chapter 5 (`thesis/`, not tracked) now use these rows.
 
 With this entry every R-against-M comparison of the protocol is done; the exploratory False-Go error analysis is left.
+
+## What breaks in a False-Go, and the maneuvers one by one (2026-12-18, exploratory, no training)
+
+**Causes** (`scripts/false_go_causes.py` → `results/false_go_causes.json`). The last open item of the protocol: the causes
+of the False-Go of R and M on the primary cells, with the logic of Exp 7. The frame's labelled red lights for the ego
+vehicle are matched to the detections above the threshold, and the first broken link is the cause: not found, judged not
+for the ego vehicle, wrong color, or found and read correctly but the rule chose otherwise. The causes are per frame.
+- **Checks.** The False-Go rates equal `R_vs_M.json` run by run. On Exp 7's detections (F7 epoch 4 at 0.20, M, four
+  maneuvers) the logic gives the Exp 7 counts: DTLD identical for both models, B val identical for both, A val within
+  5 cases (the U-turn labels changed since). This shows one thing Exp 7 did not state: F7 was decoded on OpenLane-V2
+  with the junction rule, not with the US rule used since.
+
+Mean False-Go counts over the three runs of each model (runs of R seed 0 / 1 / 2, then M, in the JSON):
+
+| Cell (red maneuvers) | Model | All | Not found | Judged not for ego | Wrong color | Rule chose otherwise | Active (green / yellow) |
+|---|---|---|---|---|---|---|---|
+| A val (1,379) | R | 140.7 | 69.3 | 18.7 | 18.7 | 34.0 | 84.0 |
+| | M | 189.7 | 74.3 | 38.0 | 53.0 | 24.3 | 127.0 |
+| B val (1,342) | R | 122.7 | 43.7 | 36.3 | 3.3 | 39.3 | 25.0 |
+| | M | 143.0 | 37.3 | 55.0 | 12.0 | 38.7 | 32.3 |
+| DTLD route (10,891) | R | 322.3 | 71.0 | 44.3 | 14.3 | 192.7 | 126.0 |
+| | M | 375.3 | 71.7 | 42.7 | 33.7 | 227.3 | 212.3 |
+
+- R's fewer False-Go on A val come from the color (53.0 → 18.7) and the relevance (38.0 → 18.7) of lights that both
+  models find. The red lights not found are as many for R as for M on A val and DTLD, and not fewer on B val, so the
+  better detection of R shows out of domain, not here.
+- Wrong color is the rarest cause for R in every cell but A val, and in every run R has fewer than M on A val (13 / 15 /
+  28 against 61 / 56 / 42).
+- On DTLD the most frequent cause for both is the rule. For R, 58 / 57 / 59 of the False-Go are maneuvers where the
+  junction rule gives no red even from the labelled lights: the rule and the route labels disagree, and no detector could
+  avoid them.
+- On B val about four False-Go in five are missed signals (none predicted), not a predicted green.
+
+**By maneuver** (`scripts/per_direction.py` → `results/seeds/per_direction.json`), mean ± sample sd over three runs. The
+first run of each model gives the single-run table of the thesis draft; the script's means over maneuvers equal
+`R_vs_M.json`.
+
+| Cell | Maneuver | Red labels | Majority color | M Acc color | R Acc color | M False-Go | R False-Go |
+|---|---|---|---|---|---|---|---|
+| A val | straight | 636 | 0.625 | 0.902 ± 0.006 | 0.915 ± 0.002 | 0.107 ± 0.011 | 0.074 ± 0.004 |
+| A val | left | 729 | 0.622 | 0.910 ± 0.002 | 0.923 ± 0.004 | 0.156 ± 0.004 | 0.113 ± 0.019 |
+| A val | right | 14 | 0.977 | 0.981 ± 0.001 | 0.970 ± 0.002 | 0.524 ± 0.149 | 0.810 ± 0.082 |
+| B val | straight | 644 | 0.536 | 0.912 ± 0.002 | 0.926 ± 0.011 | 0.097 ± 0.006 | 0.081 ± 0.019 |
+| B val | left | 661 | 0.544 | 0.935 ± 0.006 | 0.952 ± 0.006 | 0.068 ± 0.003 | 0.055 ± 0.013 |
+| B val | right | 37 | 0.958 | 0.950 ± 0.003 | 0.918 ± 0.010 | 0.955 ± 0.031 | 0.928 ± 0.016 |
+| DTLD route | straight | 3,304 | 0.654 | 0.973 ± 0.002 | 0.978 ± 0.001 | 0.035 ± 0.004 | 0.021 ± 0.002 |
+| DTLD route | left | 4,412 | 0.569 | 0.972 ± 0.002 | 0.949 ± 0.003 | 0.024 ± 0.001 | 0.038 ± 0.004 |
+| DTLD route | right | 3,175 | 0.617 | 0.947 ± 0.003 | 0.960 ± 0.003 | 0.049 ± 0.004 | 0.026 ± 0.005 |
+
+Left on DTLD is the one maneuver where R is clearly behind (color −0.023, False-Go +0.014), and the same maneuver holds
+the cases where the rule disagrees with the route labels. Right on OpenLane-V2 has 14 and 37 red labels: not readable.
+
+**The secondary junction-label cell.** The protocol lists DTLD test against the junction-rule labels as a secondary cell of
+R against M; `R_vs_M.json` did not have it. `scripts/compare_runs.py` now writes it (`DTLD_junction_test`, 11,494
+frames, same cached detections), and the rerun leaves every other cell and the claims unchanged. R 0.957 ± 0.002 against
+M 0.937 ± 0.002 TSS, Δ +0.020 [+0.014, +0.026]; False-Go 0.030 against 0.041, Δ −0.011 [−0.016, −0.007]. It is R's
+training target and not M's, so it supports no claim.
+
+**Note on the sd of the out-of-domain AP.** `R_vs_M_ood.json` stores the population sd over the three runs (ddof 0), which
+is what the entry of 2026-12-17 shows; every other file uses the sample sd (ddof 1). The thesis and paper tables
+(`scripts/make_latex_tables.py`) recompute it with ddof 1 from the stored runs, e.g. LISA day R 0.011 instead of 0.009.
+
+## The pictogram oracle over three maneuvers (2026-12-18, no training, no new label)
+
+The H1 oracle was scored over four maneuvers, while every later result uses three. `scripts/pictogram_oracle.py` scores
+the same hand labels both ways (`results/pictogram_oracle.json`). Over four maneuvers it gives the registered values
+(0.9667 on A val, 0.9589 on B val). Over three: **0.9658** on A val (conservative one-sided bound 0.9475) and **0.9568**
+[0.9369, 0.9650] on B val, against 0.9500 and 0.9608 for the all-circle rule. The reading does not change: the pictogram
+closes part of the gap on A val and none on B val. The thesis now reports the three-maneuver values.
+
+**Correction of the sensitivity row.** The registered analysis "frames with an unclear light left out" (0.9658 / 0.9573)
+counted the left-out frames as zero instead of removing them. Removed properly, it gives 0.9680 / 0.9616 over four
+maneuvers and 0.9669 / 0.9596 over three. The primary values are not affected.
+
+## Exp 13 design: the head or the data? F0, the factorized head without ATLAS (2026-12-18, written before any training)
+
+**Question.** F7 − M changes the head and the data together: the factorized head is what lets ATLAS in, and ATLAS
+comes with it. The paper's message is that partial labels let datasets without maneuver labels in, and that these
+datasets improve detection out of domain (R − M: mean center AP +0.143). Without a run between M and F7, part of that
+gain could come from the head, or from training on more of DTLD, and not from the added datasets.
+
+**Arm.** F0 = F7's recipe without ATLAS: factorized head, DTLD fit + OpenLane-V2 A / B fit (`data/train_dtld_openlane`,
+40,612 images), 1024 px, 5 epochs, batch 4 × 4, lr 1e-4 / 1.5e-4, plain cross-entropy, no flip, seed 0. Command:
+`python scripts/reproduce.py F0 --steps train`. About 5 h on the RTX 5070.
+
+**What F0 − M still mixes.** M trains on 29,954 images: the same 14,977 of OpenLane-V2 and 14,977 DTLD frames drawn for
+D*_US, with maneuver labels. F0 uses all 25,635 DTLD fit frames, with the pictogram and junction labels, and 5 epochs
+instead of 4. So F0 − M is "the head and the DTLD frames it can use", not the head alone. F7 − F0 adds ATLAS only, but
+with it 65 % more gradient steps (67,140 images per epoch against 40,612).
+
+**Selection.** `dtsu.evaluation.select` on the tune splits, as every other row.
+
+**Comparisons.** (1) `python scripts/reproduce.py --ablation F0`: F0 − M and F7 − F0 on the maneuver cells, and F7 − F0 on
+the attributes; (2) the mean out-of-domain center AP (LISA day and night, S2TLD 720p and 1080p, VZC-TLD), the measure
+of the message, with `scripts/compare_runs_ood.py` and one run per side, for F0 − M, F7 − F0 and F7 − M. Single seed,
+descriptive: no claim of the protocol depends on it.
+
+**Reading, fixed now**, on the mean out-of-domain AP with its 95 % CI:
+- if the CI of F7 − F0 is above 0 and that of F0 − M is not: the gain from M to F7 comes from the added dataset, and the
+  message stands as written;
+- if both are above 0: both contribute. The paper reports the two shares of F7 − M and credits the head (with the DTLD
+  frames it can use) next to the datasets;
+- if only F0 − M is above 0: the gain from M to F7 does not need ATLAS, and the message is rewritten around the head;
+  the part left to datasets without maneuver labels is then F8 − F7 (BDD100K);
+- if neither is above 0: not resolved by a single seed, and said so.
+In every case R, the claims of the protocol and the published rows stay as they are. The run-to-run sd of the OOD AP
+cells (up to 0.021, `R_vs_M_ood.json`) is not in these CIs and is quoted next to them.
+
+*Code.* `scripts/compare_runs_ood.py` now accepts a factorized run on the `--m` side (for F7 − F0); nothing changes for
+M's runs. The row F0 and its two steps are in `dtsu/experiments.py`.

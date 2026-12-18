@@ -43,12 +43,22 @@ Other pre-registered analyses (no training; `docs/EXPERIMENT_LOG.md`, 2026-12-02
 | `junction_oracle.json` | R's maneuvers with its junction flag replaced by the label (four modes) | `scripts/junction_oracle.py` |
 | `junction_audit.json` | blind audit of 300 junction labels (precision per dataset and stratum, R's agreement) | `scripts/score_junction_audit.py` |
 | `crop_pass.json`, `crop_pass_add.json` | a second pass of R on a zoomed window for small lights (union and add-only merge; dropped) | `scripts/evaluate_crop.py` |
+| `pictogram_oracle.json` | the H1 oracle: the US rule on blind hand-labelled pictograms with ground-truth relevance and color, over three and four maneuvers | `scripts/pictogram_oracle.py` |
 | `errors_by_distance.json` | where R's maneuver errors happen, by size of the deciding light (exploratory) | `scripts/errors_by_distance.py` |
 
 `reproduced/` receives the results of runs retrained with `scripts/reproduce.py`, so that they never overwrite the
 published files.
 
-Seed runs of the publication protocol (`docs/EXPERIMENT_LOG.md`, 2026-11-22; `scripts/seeds_queue.sh`) will be written to
-`seeds/`, one result file per run (not trained yet), and `seeds/R_vs_M.json` by `scripts/compare_runs.py` once the three runs of each model exist: per cell,
-`paired` (R as "a", M as "b", the run-averaged models, 10,000-draw cluster bootstrap), `a_metrics` / `b_metrics`,
-`a_runs` / `b_runs` (each run's value, mean and standard deviation), and the protocol's `claims`.
+R and M over three runs each (`seeds/`, publication protocol, `docs/EXPERIMENT_LOG.md`, 2026-11-22). The first run of
+each model is the published one (`R.json`, `M.json`); seeds 1 and 2 were trained on a Colab L4 (`colab/`).
+
+| File | What | Script |
+|---|---|---|
+| `seeds/R_seed1.json`, `R_seed2.json` | the other runs of R (epoch 2 at 0.40, epoch 2 at 0.30) | `scripts/evaluate.py` |
+| `seeds/M_seed1.json`, `M_seed2.json` | the other runs of M (epoch 3 at 0.30, epoch 1 at 0.25) | `scripts/evaluate_moves.py` |
+| `seeds/R_vs_M.json` | in domain: per cell `paired` (R as "a", M as "b", run-averaged, 10,000-draw cluster bootstrap), `a_runs` / `b_runs` (each run, mean, standard deviation), and the protocol's `claims` | `scripts/compare_runs.py` |
+| `seeds/R_vs_M_ood.json` | out of domain: center AP, recall, precision and color per cell, the VZC-TLD image decision, the claim (its `AP_std` divides by n, the tables by n - 1) | `scripts/compare_runs_ood.py` |
+| `seeds/four_maneuvers.json` | both models over four maneuvers, next to the numbers of Zou et al. | `scripts/four_maneuver_rows.py` |
+| `seeds/per_direction.json` | color accuracy, passability, False-Go and False-Stop of each maneuver | `scripts/per_direction.py` |
+| `false_go_causes.json` | the first broken link behind every False-Go of the six runs (exploratory) | `scripts/false_go_causes.py` |
+| `label_distribution.json` | maneuver color counts of the rebuilt OpenLane-V2 labels | `scripts/make_figures.py --label-counts` |
