@@ -2741,3 +2741,26 @@ models (R: junction; M: lane topology), and VZC's "current direction" matches ne
 **Protocol claims now complete:** non-inferior in domain — not supported (B val camera only); better in domain — on
 no primary cell; lower False-Go — A val camera only; better detection out of domain — supported. Left: the
 four-maneuver rows next to Zou et al.
+
+## Four-maneuver rows next to Zou et al. (2026-12-18)
+
+The protocol's last comparison: `scripts/four_maneuver_rows.py` (new) → `results/seeds/four_maneuvers.json`. Same runs,
+selections, cached detections and decoders as the camera-only cells of `R_vs_M.json`; the U-turn copies left in the
+labels and in the predictions. A val: 2,220 frames; A + B val pooled: 3,785. Mean ± sample sd over three runs, no test:
+
+| Model, set | Acc color | Acc pass | EM | TSS | False-Go | False-Stop |
+|---|---|---|---|---|---|---|
+| R, A val | 0.933 ± 0.002 | 0.951 ± 0.002 | 0.884 ± 0.002 | 0.922 ± 0.002 | 0.106 ± 0.014 | 0.032 ± 0.002 |
+| M, A val | 0.926 ± 0.002 | 0.946 ± 0.000 | 0.870 ± 0.005 | 0.914 ± 0.002 | 0.144 ± 0.005 | 0.025 ± 0.001 |
+| R, A+B val | 0.934 ± 0.001 | 0.956 ± 0.001 | 0.870 ± 0.001 | 0.920 ± 0.000 | 0.093 ± 0.006 | 0.025 ± 0.002 |
+| M, A+B val | 0.929 ± 0.003 | 0.952 ± 0.001 | 0.866 ± 0.005 | 0.916 ± 0.002 | 0.120 ± 0.003 | 0.021 ± 0.002 |
+| Zou et al., direction-aware (published, as quoted in the thesis) | 0.902 | 0.936 | 0.803 | 0.880 | 0.137 | 0.042 |
+
+- **Check:** with one run per model (R seed 0, original M) the script gives the single-run rows of the thesis table; its
+  three-maneuver A val metrics equal `R_vs_M.json` exactly, run by run. No new inference.
+- **Reading:** indicative only. Zou et al.'s labels, split (5,147 frames) and filtering are not released, so the gap
+  cannot be attributed to the models. R's False-Go on A val varies over runs (0.091, 0.117, 0.110): the single-run 0.091
+  of the draft was the lowest of the three.
+- The table and the paragraph of chapter 5 (`thesis/`, not tracked) now use these rows.
+
+With this entry every R-against-M comparison of the protocol is done; the exploratory False-Go error analysis is left.
