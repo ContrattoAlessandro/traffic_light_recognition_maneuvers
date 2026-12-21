@@ -2918,3 +2918,26 @@ no longer be put down to the ceiling of the pictogram rules alone: F0 has the sa
 
 Files: `results/ablation_recipe/F0.json`, `F0_vs_M.json`, `F7_vs_F0.json`, `R_vs_F0.json`, `F0_vs_M_ood.json`, `F7_vs_F0_ood.json`,
 `F7_vs_M_ood.json`, `F8_vs_F7_ood.json`, `F8_vs_F0_ood.json`.
+
+## AWSIM arms G and H: R fine-tuned on synthetic Japanese traffic lights (run 2026-12-03 and 05 on the Autoware machine, recorded here 2026-12-21)
+
+Done and analysed on the Autoware machine, outside this repository; recorded here from its report
+(`~/autoware_setup/tl_benchmark`: `PROTOCOL.md` amendments 13-14, `RESULTS_D.md` sections "Arm G" and "Arm H",
+`runs/main_AFGH_report.json`). The thesis, chapter 6, section "Fine-tuning on synthetic Japanese traffic lights",
+has the full account.
+- **Diagnosis on D and F (26/11, descriptive).** In about 9 of 10 frames where the oracle says red and R publishes
+  green, the deciding light is a nearby vertical Japanese pedestrian lantern with its green figure, read as a green
+  circle (median p(circle) 0.98, p(other) never 0.1). Far vehicle lanterns are horizontal and rarely detected (9 of
+  366 detections in the frames of the 59 violations are horizontal boxes).
+- **Training data.** No AWSIM frame (no intersection can be held out). 12,000 Unity renders of the Nishishinjuku
+  traffic-light models on procedural roads, mixed 1:1 with 13,000 real training images of R; 3 epochs from R, lr
+  2e-5, R's class weights, no flip. Selection rules written before the results: keep DTLD tune (TSS >= 0.941,
+  False-Go <= 0.047), then best TSS on synthetic tune.
+- **G** (generator v1, dark housings against the sky; epoch 2, threshold 0.40): 0/89 red-light violations,
+  False-Go 0.012, accuracy 0.855, 10 stalls on right turns, 9/10 runs. Not non-inferior (criteria 3, 4).
+- **H** (generator v3, light housings, facade / foliage / blue-sign backgrounds; epoch 2, threshold 0.30):
+  0/96, False-Go 0.008, False-Stop 0.068, accuracy 0.971 (A 0.987), no stall, no missed green, route time equal to A.
+  Not non-inferior only on accuracy: H - A = -0.016 [-0.021, -0.011]. Generator v3 was designed after looking at G's
+  test frames, so H is not a blind test.
+- Delivered models (09/12): `base` = R (0.35) and `japan` = H's model (0.30). CARLA: protocol pre-registered,
+  pilot runs only.

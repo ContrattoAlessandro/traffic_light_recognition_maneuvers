@@ -97,7 +97,9 @@ By `scripts/false_go_causes.py` (exploratory), on A val R finds about as many re
 relevance better; on B val about four in five False-Gos of both models are missed signals, not wrong greens.
 
 In closed loop in AWSIM, R is **not** a substitute for Autoware's map-guided recognition: it ran 27 of 110 red
-encounters, against 0 of 95 (thesis, chapter 6).
+encounters, against 0 of 95 (thesis, chapter 6). Fine-tuned on synthetic images of the simulator's Japanese traffic
+lights (no AWSIM frame in training), it ran 0 of 96 and had no stall, but its decision accuracy (0.971 against 0.987)
+still misses the non-inferiority margin. That model and the fine-tuning are not part of this repository.
 
 ### The published run of R
 
