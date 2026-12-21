@@ -1,0 +1,4460 @@
+{
+ "exported": "2026-10-23T11:14:44.355Z",
+ "reviews": {
+  "Dortmund/Dortmund5/2015-04-21_14-20-39": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:01:46.767Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-06-12": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:04:22.183Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_13-20-24": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:04:49.506Z"
+  },
+  "Frankfurt/Frankfurt4/2015-04-24_17-44-13": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:05:03.390Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-25-25": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:05:11.319Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-02-45": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "right",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:05:31.891Z"
+  },
+  "Koeln/Koeln3/2015-04-23_13-48-14": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:05:43.200Z"
+  },
+  "Koeln/Koeln4/2015-04-23_14-33-41": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:05:49.743Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-10-34": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:05:57.675Z"
+  },
+  "Fulda/Fulda2/2015-05-15_18-12-26": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:06:12.009Z"
+  },
+  "Hannover/Hannover4/2015-04-20_14-19-06": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:06:21.674Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_12-50-57": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:06:26.926Z"
+  },
+  "Hannover/Hannover4/2015-04-20_14-13-08": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:06:36.279Z"
+  },
+  "Hannover/Hannover5/2015-04-20_14-53-18": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:06:39.625Z"
+  },
+  "Dortmund/Dortmund2/2015-04-21_11-33-10": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:06:51.759Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-01-59": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "right",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:06:56.969Z"
+  },
+  "Koeln/Koeln2/2015-04-23_12-59-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:06:59.134Z"
+  },
+  "Bremen/Bremen1/2015-04-18_18-09-31": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:07:03.863Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_13-30-34": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:07:07.805Z"
+  },
+  "Koeln/Koeln2/2015-04-23_12-34-14": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:07:12.324Z"
+  },
+  "Koeln/Koeln2/2015-04-23_12-55-16": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:07:17.256Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-23-58": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:07:19.009Z"
+  },
+  "Bremen/Bremen1/2015-04-18_18-22-41": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:07:32.967Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-10-20": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:07:41.873Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_13-26-15": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:07:47.591Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-15-36": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:08:09.538Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_14-48-32": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:08:39.100Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-22-07": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "right",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:09:05.567Z"
+  },
+  "Essen/Essen1/2015-04-22_11-40-51": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:09:13.906Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_14-58-53": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:09:16.754Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-43-50": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:09:23.096Z"
+  },
+  "Essen/Essen1/2015-04-22_11-38-25": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:09:30.967Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-12-23": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:10:06.591Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-22-50": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:10:13.306Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_17-11-06": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:10:14.924Z"
+  },
+  "Dortmund/Dortmund2/2015-04-21_11-22-20": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:10:16.385Z"
+  },
+  "Frankfurt/Frankfurt3/2015-04-24_17-29-13": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "right",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:10:33.891Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-46-42": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:10:39.299Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-49-00": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:10:44.505Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-03-24": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:00.016Z"
+  },
+  "Koeln/Koeln4/2015-04-23_14-27-24": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:06.454Z"
+  },
+  "Koeln/Koeln5/2015-04-23_16-06-28": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": null,
+   "confidence": "conflict",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:08.194Z"
+  },
+  "Fulda/Fulda2/2015-05-15_18-13-56": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:14.887Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_17-13-11": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:22.315Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-01-15": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:28.147Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-50-26": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:32.657Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-54-09": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:33.898Z"
+  },
+  "Dortmund/Dortmund2/2015-04-21_11-32-18": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:39.801Z"
+  },
+  "Dortmund/Dortmund3/2015-04-21_11-41-49": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:40.735Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_13-22-37": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:42.349Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-40-23": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:43.346Z"
+  },
+  "Dortmund/Dortmund6/2015-04-21_14-47-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:44.200Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_17-09-02": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:48.936Z"
+  },
+  "Essen/Essen1/2015-04-22_11-18-11": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:49.840Z"
+  },
+  "Essen/Essen2/2015-04-22_12-03-32": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:50.822Z"
+  },
+  "Essen/Essen2/2015-04-22_12-18-02": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:51.837Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_13-00-41": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:56.377Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-18-08": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:58.382Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-28-25": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:11:59.569Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-32-38": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:12:11.899Z"
+  },
+  "Hannover/Hannover5/2015-04-20_14-44-52": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:12:12.930Z"
+  },
+  "Hannover/Hannover5/2015-04-20_14-46-47": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:12:23.195Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-06-46": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:12:32.857Z"
+  },
+  "Koeln/Koeln5/2015-04-23_14-55-08": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:12:39.295Z"
+  },
+  "Koeln/Koeln5/2015-04-23_15-50-11": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:12:41.315Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-07-10": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:12:47.305Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_13-16-30": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:12:51.624Z"
+  },
+  "Dortmund/Dortmund6/2015-04-21_14-46-52": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:12:52.729Z"
+  },
+  "Essen/Essen2/2015-04-22_12-12-07": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:13:02.177Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_12-49-59": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:13:06.518Z"
+  },
+  "Frankfurt/Frankfurt2/2015-04-24_13-39-52": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:13:16.374Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-06-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:13:18.564Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-29-52": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:13:19.864Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-30-22": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:13:21.093Z"
+  },
+  "Hannover/Hannover5/2015-04-20_14-44-24": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:13:25.347Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-51-10": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:13:26.740Z"
+  },
+  "Dortmund/Dortmund6/2015-04-21_14-46-17": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:13:32.905Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-37-08": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:13:44.070Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-17-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:13:58.865Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-24-03": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:14:03.964Z"
+  },
+  "Hannover/Hannover4/2015-04-20_14-10-22": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:14:06.947Z"
+  },
+  "Hannover/Hannover4/2015-04-20_14-12-29": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:14:08.260Z"
+  },
+  "Kassel/Kassel5/2015-05-15_16-30-38": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:14:28.522Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-07-46": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:14:29.806Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-14-40": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:14:34.090Z"
+  },
+  "Koeln/Koeln4/2015-04-23_14-41-29": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:14:35.128Z"
+  },
+  "Koeln/Koeln5/2015-04-23_14-52-50": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:14:36.423Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-34-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:14:45.511Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_14-51-16": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:14:47.038Z"
+  },
+  "Duesseldorf/Duesseldorf5/2015-04-22_17-29-56": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:14:57.315Z"
+  },
+  "Frankfurt/Frankfurt2/2015-04-24_13-54-52": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:15:01.696Z"
+  },
+  "Hannover/Hannover1/2015-04-20_10-52-07": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:15:10.270Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-07-33": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:15:13.689Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-07-42": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:15:19.020Z"
+  },
+  "Hannover/Hannover4/2015-04-20_14-33-01": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:15:25.698Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-19-38": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:15:30.998Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-21-24": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:15:32.306Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-30-26": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:15:37.758Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-24-44": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:15:39.299Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-53-54": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:15:45.503Z"
+  },
+  "Frankfurt/Frankfurt2/2015-04-24_13-40-18": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:15:54.779Z"
+  },
+  "Hannover/Hannover4/2015-04-20_14-07-56": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:02.824Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-02-27": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:04.033Z"
+  },
+  "Koeln/Koeln4/2015-04-23_14-12-10": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:05.485Z"
+  },
+  "Koeln/Koeln4/2015-04-23_14-25-52": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:06.572Z"
+  },
+  "Dortmund/Dortmund3/2015-04-21_11-57-29": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:07.379Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-49-55": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:14.782Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-17-06": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:23.993Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-23-50": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:28.579Z"
+  },
+  "Hannover/Hannover5/2015-04-20_14-49-22": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:38.145Z"
+  },
+  "Kassel/Kassel4/2015-05-15_15-35-28": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:46.772Z"
+  },
+  "Koeln/Koeln5/2015-04-23_14-54-36": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:51.539Z"
+  },
+  "Koeln/Koeln5/2015-04-23_16-19-29": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:56.918Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-37-24": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:16:58.131Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_16-30-56": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:17:07.762Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_12-58-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:17:11.056Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-44-34": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:17:30.306Z"
+  },
+  "Dortmund/Dortmund6/2015-04-21_14-48-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:17:46.598Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-17-27": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:00.374Z"
+  },
+  "Berlin/Berlin2/2015-04-17_12-19-59": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:12.049Z"
+  },
+  "Bremen/Bremen1/2015-04-18_18-18-41": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:14.362Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-52-14": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:21.879Z"
+  },
+  "Dortmund/Dortmund2/2015-04-21_11-26-37": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:27.748Z"
+  },
+  "Dortmund/Dortmund6/2015-04-21_14-29-58": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:42.123Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-11-39": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:44.908Z"
+  },
+  "Fulda/Fulda2/2015-05-15_18-07-37": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:46.117Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-14-28": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:47.114Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-47-31": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:52.122Z"
+  },
+  "Hannover/Hannover6/2015-04-20_17-04-55": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:54.122Z"
+  },
+  "Hannover/Hannover6/2015-04-20_17-13-28": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:55.565Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-29-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:18:56.707Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_13-08-54": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:19:06.380Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-29-14": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:19:16.135Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-07-14": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:19:31.000Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-00-04": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:19:32.573Z"
+  },
+  "Kassel/Kassel4/2015-05-15_15-50-26": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:19:34.153Z"
+  },
+  "Koeln/Koeln5/2015-04-23_16-37-09": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:19:39.742Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-32-39": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:19:40.822Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-13-33": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:19:41.660Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_12-34-36": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:19:46.598Z"
+  },
+  "Essen/Essen2/2015-04-22_12-10-06": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:19:52.081Z"
+  },
+  "Hannover/Hannover6/2015-04-20_17-11-19": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:19:55.870Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-35-21": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:20:02.595Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-40-31": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:20:07.614Z"
+  },
+  "Berlin/Berlin3/2015-04-17_12-28-32": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:20:09.945Z"
+  },
+  "Dortmund/Dortmund2/2015-04-21_11-15-37": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:20:14.479Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_17-23-49": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:20:21.341Z"
+  },
+  "Fulda/Fulda1/2015-05-15_17-53-07": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:20:22.314Z"
+  },
+  "Hannover/Hannover1/2015-04-20_10-53-21": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:20:23.171Z"
+  },
+  "Hannover/Hannover2/2015-04-20_11-56-40": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:20:24.012Z"
+  },
+  "Hannover/Hannover5/2015-04-20_14-42-44": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:20:25.781Z"
+  },
+  "Dortmund/Dortmund3/2015-04-21_12-05-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:20:48.097Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_13-18-18": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:21:02.955Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-57-59": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:21:11.861Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_17-14-21": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:21:31.313Z"
+  },
+  "Hannover/Hannover5/2015-04-20_14-48-19": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:21:36.641Z"
+  },
+  "Kassel/Kassel2/2015-05-15_14-37-52": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:21:43.135Z"
+  },
+  "Kassel/Kassel2/2015-05-15_14-40-58": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:21:49.403Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-28-40": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:22:28.924Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-15-24": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:22:44.835Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-34-33": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:22:46.229Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_14-47-39": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:22:50.981Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-40-08": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:22:52.032Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-18-10": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:22:58.448Z"
+  },
+  "Berlin/Berlin3/2015-04-17_12-29-47": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:23:00.154Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-11-13": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:23:07.198Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_17-01-21": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:23:14.321Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_17-06-04": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:23:21.155Z"
+  },
+  "Fulda/Fulda1/2015-05-15_17-51-08": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:23:26.660Z"
+  },
+  "Hannover/Hannover2/2015-04-20_11-51-07": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:23:31.579Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-12-22": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:23:36.903Z"
+  },
+  "Kassel/Kassel2/2015-05-15_14-57-42": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:23:38.151Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-50-07": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:23:39.311Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_14-19-30": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:23:45.689Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-55-27": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:24:03.101Z"
+  },
+  "Kassel/Kassel2/2015-05-15_14-59-17": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:24:09.653Z"
+  },
+  "Dortmund/Dortmund3/2015-04-21_11-56-40": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:24:15.954Z"
+  },
+  "Dortmund/Dortmund6/2015-04-21_14-30-17": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:24:20.057Z"
+  },
+  "Dortmund/Dortmund6/2015-04-21_14-45-41": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:24:26.018Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-13-32": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:24:34.718Z"
+  },
+  "Fulda/Fulda2/2015-05-15_18-01-58": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:24:38.924Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-10-57": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:24:45.222Z"
+  },
+  "Berlin/Berlin1/2015-04-17_11-11-46": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:24:58.574Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_12-42-59": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:25:01.294Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_14-18-01": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:25:03.628Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-20-22": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": null,
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:25:17.998Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_16-47-48": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:25:22.043Z"
+  },
+  "Frankfurt/Frankfurt4/2015-04-24_18-11-22": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:25:30.625Z"
+  },
+  "Frankfurt/Frankfurt4/2015-04-24_18-20-35": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:25:34.658Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-08-06": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:25:43.781Z"
+  },
+  "Hannover/Hannover4/2015-04-20_14-04-24": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:25:45.947Z"
+  },
+  "Hannover/Hannover6/2015-04-20_17-00-52": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:25:52.114Z"
+  },
+  "Hannover/Hannover6/2015-04-20_17-22-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:25:57.256Z"
+  },
+  "Kassel/Kassel3/2015-05-15_15-11-09": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:26:05.971Z"
+  },
+  "Kassel/Kassel4/2015-05-15_15-47-03": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": null,
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:26:21.577Z"
+  },
+  "Kassel/Kassel4/2015-05-15_15-56-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:26:28.802Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-25-58": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:26:36.586Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-10-19": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:26:47.878Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-46-52": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:26:54.305Z"
+  },
+  "Dortmund/Dortmund6/2015-04-21_14-38-40": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:27:00.716Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-28-23": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:27:10.592Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-41-53": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:27:16.340Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-56-42": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:27:23.688Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-24-22": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:27:29.016Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-27-08": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:27:35.726Z"
+  },
+  "Berlin/Berlin3/2015-04-17_13-14-39": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": null,
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:27:48.130Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-27-16": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:27:49.624Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_12-54-56": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:27:56.009Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_13-12-17": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:28:00.600Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_13-21-15": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:28:03.423Z"
+  },
+  "Duesseldorf/Duesseldorf5/2015-04-22_17-29-15": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:28:17.334Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_12-59-39": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:28:27.455Z"
+  },
+  "Frankfurt/Frankfurt4/2015-04-24_18-08-39": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:28:37.075Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-09-15": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:28:42.199Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-16-56": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:28:46.522Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-21-00": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:28:59.538Z"
+  },
+  "Hannover/Hannover4/2015-04-20_14-31-46": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:29:09.290Z"
+  },
+  "Hannover/Hannover5/2015-04-20_14-50-02": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:29:20.557Z"
+  },
+  "Hannover/Hannover5/2015-04-20_15-11-49": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:47:39.609Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-57-27": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:47:45.440Z"
+  },
+  "Kassel/Kassel2/2015-05-15_14-35-27": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:47:52.057Z"
+  },
+  "Kassel/Kassel4/2015-05-15_15-40-05": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:47:57.675Z"
+  },
+  "Kassel/Kassel5/2015-05-15_16-26-49": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:48:04.476Z"
+  },
+  "Koeln/Koeln1/2015-04-23_11-53-11": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:48:11.203Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-30-57": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "low",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:48:15.378Z"
+  },
+  "Kassel/Kassel4/2015-05-15_15-38-16": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:48:21.634Z"
+  },
+  "Fulda/Fulda2/2015-05-15_18-06-25": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:48:25.932Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-16-05": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:48:32.736Z"
+  },
+  "Kassel/Kassel2/2015-05-15_14-45-10": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:48:38.469Z"
+  },
+  "Hannover/Hannover4/2015-04-20_13-54-28": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:48:54.964Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-57-39": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:03.206Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-58-24": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:19.500Z"
+  },
+  "Essen/Essen3/2015-04-22_12-34-39": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:21.612Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-51-54": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:25.961Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-13-19": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:26.856Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-55-11": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:34.315Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_13-21-02": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:38.171Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-35-55": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:47.479Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_17-08-46": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:52.066Z"
+  },
+  "Essen/Essen1/2015-04-22_11-45-16": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:54.248Z"
+  },
+  "Koeln/Koeln2/2015-04-23_12-32-53": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:55.592Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-33-47": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:49:58.785Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-07-54": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:03.752Z"
+  },
+  "Dortmund/Dortmund2/2015-04-21_11-16-22": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:06.406Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_13-20-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:08.276Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_17-15-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:09.510Z"
+  },
+  "Essen/Essen2/2015-04-22_12-09-27": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:10.969Z"
+  },
+  "Essen/Essen2/2015-04-22_12-09-53": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:13.414Z"
+  },
+  "Essen/Essen3/2015-04-22_12-28-08": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:14.715Z"
+  },
+  "Hannover/Hannover4/2015-04-20_14-01-52": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:16.111Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-51-34": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:21.982Z"
+  },
+  "Koeln/Koeln1/2015-04-23_11-52-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:23.682Z"
+  },
+  "Koeln/Koeln1/2015-04-23_11-54-47": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:24.905Z"
+  },
+  "Koeln/Koeln5/2015-04-23_15-51-41": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:31.131Z"
+  },
+  "Berlin/Berlin1/2015-04-17_10-58-12": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:41.472Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-06-57": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:45.982Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-24-02": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:50.798Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-04-37": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:54.764Z"
+  },
+  "Frankfurt/Frankfurt5/2015-04-24_19-13-16": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:50:55.750Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-05-03": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:00.294Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-35-18": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:04.043Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-35-54": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:07.863Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-36-40": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:11.783Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-44-51": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:13.021Z"
+  },
+  "Kassel/Kassel5/2015-05-15_16-31-16": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:17.535Z"
+  },
+  "Koeln/Koeln5/2015-04-23_14-52-34": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:23.082Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-30-07": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:28.423Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_14-19-19": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:38.539Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-34-02": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:43.868Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-05-08": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:50.448Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_16-34-55": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:55.229Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-24-53": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:51:59.746Z"
+  },
+  "Hannover/Hannover5/2015-04-20_14-46-05": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:03.030Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-49-41": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:08.366Z"
+  },
+  "Kassel/Kassel2/2015-05-15_14-56-34": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:12.359Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-06-49": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:13.531Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-20-33": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:16.921Z"
+  },
+  "Koeln/Koeln5/2015-04-23_16-28-47": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:19.586Z"
+  },
+  "Berlin/Berlin4/2015-04-17_14-39-11": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:22.448Z"
+  },
+  "Bremen/Bremen1/2015-04-18_18-16-43": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:27.804Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-08-18": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:32.114Z"
+  },
+  "Dortmund/Dortmund6/2015-04-21_14-32-12": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:34.524Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-05-01": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:36.417Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-06-16": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:38.785Z"
+  },
+  "Essen/Essen1/2015-04-22_11-43-30": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:41.875Z"
+  },
+  "Frankfurt/Frankfurt2/2015-04-24_13-55-23": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:43.038Z"
+  },
+  "Frankfurt/Frankfurt4/2015-04-24_17-46-47": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:44.975Z"
+  },
+  "Kassel/Kassel1/2015-05-15_14-26-39": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:54.166Z"
+  },
+  "Kassel/Kassel3/2015-05-15_15-12-55": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:52:56.372Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-25-21": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:00.906Z"
+  },
+  "Koeln/Koeln3/2015-04-23_13-54-57": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:04.406Z"
+  },
+  "Koeln/Koeln5/2015-04-23_16-11-15": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:10.338Z"
+  },
+  "Dortmund/Dortmund2/2015-04-21_11-27-48": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:15.240Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-03-39": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:19.240Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-31-44": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:21.622Z"
+  },
+  "Essen/Essen2/2015-04-22_12-10-28": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:29.672Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_13-11-55": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:30.828Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-25-36": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:38.831Z"
+  },
+  "Hannover/Hannover4/2015-04-20_14-06-39": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:41.111Z"
+  },
+  "Hannover/Hannover5/2015-04-20_15-09-58": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:42.334Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-45-37": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:43.957Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-14-40": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:45.574Z"
+  },
+  "Koeln/Koeln4/2015-04-23_14-44-25": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:50.872Z"
+  },
+  "Dortmund/Dortmund3/2015-04-21_11-55-30": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:52.082Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-29-45": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:53:56.913Z"
+  },
+  "Frankfurt/Frankfurt2/2015-04-24_13-46-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:54:00.691Z"
+  },
+  "Frankfurt/Frankfurt3/2015-04-24_17-32-22": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:54:04.657Z"
+  },
+  "Fulda/Fulda1/2015-05-15_17-53-35": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:54:20.966Z"
+  },
+  "Hannover/Hannover1/2015-04-20_10-54-57": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:54:25.327Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-10-14": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:54:35.167Z"
+  },
+  "Hannover/Hannover6/2015-04-20_15-24-47": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:54:39.464Z"
+  },
+  "Kassel/Kassel5/2015-05-15_16-35-18": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:54:47.255Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-13-48": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:54:52.854Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-12-48": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:54:57.089Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-16-26": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:54:58.128Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-48-58": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:55:15.192Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-04-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:55:25.631Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_13-15-23": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:55:29.872Z"
+  },
+  "Hannover/Hannover6/2015-04-20_17-13-16": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:55:32.818Z"
+  },
+  "Koeln/Koeln2/2015-04-23_12-33-52": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:55:33.645Z"
+  },
+  "Koeln/Koeln3/2015-04-23_14-01-35": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:55:40.041Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-30-34": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:55:41.560Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-59-06": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:55:49.097Z"
+  },
+  "Hannover/Hannover1/2015-04-20_10-49-39": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:55:53.060Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-32-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:55:57.455Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-22-29": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:55:59.018Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-17-35": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:03.622Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-36-59": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:07.855Z"
+  },
+  "Hannover/Hannover4/2015-04-20_13-52-42": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:08.918Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-52-20": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:21.869Z"
+  },
+  "Hannover/Hannover6/2015-04-20_17-26-58": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:25.822Z"
+  },
+  "Kassel/Kassel2/2015-05-15_14-57-15": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:29.251Z"
+  },
+  "Koeln/Koeln3/2015-04-23_13-42-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:33.019Z"
+  },
+  "Bremen/Bremen1/2015-04-18_18-17-48": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:35.016Z"
+  },
+  "Dortmund/Dortmund2/2015-04-21_11-11-35": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:35.887Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-46-07": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:45.638Z"
+  },
+  "Essen/Essen1/2015-04-22_11-42-59": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:54.832Z"
+  },
+  "Frankfurt/Frankfurt5/2015-04-24_19-14-23": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:56:56.667Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-25-33": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:57:02.134Z"
+  },
+  "Hannover/Hannover6/2015-04-20_17-12-39": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:57:03.864Z"
+  },
+  "Hannover/Hannover6/2015-04-20_17-17-26": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:57:09.114Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_16-06-25": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:57:22.818Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-34-27": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:57:29.605Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-21-17": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:57:44.834Z"
+  },
+  "Fulda/Fulda2/2015-05-15_18-14-55": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:57:55.838Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-04-54": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:57:59.633Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-36-20": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:01.481Z"
+  },
+  "Berlin/Berlin4/2015-04-17_14-13-52": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:06.041Z"
+  },
+  "Dortmund/Dortmund2/2015-04-21_11-21-06": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:14.316Z"
+  },
+  "Dortmund/Dortmund3/2015-04-21_11-40-01": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:17.931Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_13-19-31": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:19.240Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_17-04-20": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:20.330Z"
+  },
+  "Duesseldorf/Duesseldorf5/2015-04-22_17-32-34": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:27.279Z"
+  },
+  "Essen/Essen1/2015-04-22_11-40-31": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:29.086Z"
+  },
+  "Essen/Essen3/2015-04-22_12-25-07": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:38.306Z"
+  },
+  "Frankfurt/Frankfurt3/2015-04-24_14-06-35": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:46.316Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-31-58": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:50.508Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-14-14": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:54.736Z"
+  },
+  "Koeln/Koeln3/2015-04-23_13-40-46": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:58:58.830Z"
+  },
+  "Koeln/Koeln3/2015-04-23_13-43-40": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:00.300Z"
+  },
+  "Berlin/Berlin3/2015-04-17_12-41-51": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:07.612Z"
+  },
+  "Bremen/Bremen1/2015-04-18_18-07-07": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:12.476Z"
+  },
+  "Dortmund/Dortmund2/2015-04-21_11-32-55": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:14.156Z"
+  },
+  "Essen/Essen1/2015-04-22_11-12-37": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:24.057Z"
+  },
+  "Fulda/Fulda2/2015-05-15_18-02-55": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:33.239Z"
+  },
+  "Koeln/Koeln4/2015-04-23_14-29-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:39.918Z"
+  },
+  "Bremen/Bremen1/2015-04-18_18-17-16": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:41.428Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-51-55": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:47.882Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-47-35": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:49.468Z"
+  },
+  "Frankfurt/Frankfurt5/2015-04-24_19-17-21": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:51.059Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-13-02": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:56.338Z"
+  },
+  "Berlin/Berlin1/2015-04-17_10-53-24": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T10:59:58.174Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-33-29": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:04.557Z"
+  },
+  "Berlin/Berlin2/2015-04-17_11-37-37": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:10.992Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-24-26": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:18.467Z"
+  },
+  "Bremen/Bremen1/2015-04-18_18-10-56": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:22.822Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-53-41": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:24.582Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-43-59": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:26.066Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-40-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:32.552Z"
+  },
+  "Kassel/Kassel5/2015-05-15_16-29-04": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:35.897Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-18-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:37.013Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-05-35": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:40.870Z"
+  },
+  "Berlin/Berlin1/2015-04-17_11-07-47": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:44.150Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-14-00": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:49.058Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-23-49": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:52.665Z"
+  },
+  "Dortmund/Dortmund2/2015-04-21_11-21-58": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:00:57.492Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_16-59-15": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:02.655Z"
+  },
+  "Essen/Essen1/2015-04-22_11-24-16": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:09.996Z"
+  },
+  "Frankfurt/Frankfurt3/2015-04-24_17-30-34": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:18.162Z"
+  },
+  "Kassel/Kassel3/2015-05-15_15-15-52": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:23.225Z"
+  },
+  "Kassel/Kassel4/2015-05-15_16-03-15": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:24.991Z"
+  },
+  "Kassel/Kassel5/2015-05-15_16-36-44": {
+   "verdict": "corrected",
+   "route": "left",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:26.085Z"
+  },
+  "Koeln/Koeln1/2015-04-23_11-56-57": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:27.201Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-07-42": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:33.524Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-56-40": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:37.212Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-33-47": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:43.220Z"
+  },
+  "Kassel/Kassel4/2015-05-15_15-45-08": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:47.417Z"
+  },
+  "Kassel/Kassel4/2015-05-15_16-02-30": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:48.703Z"
+  },
+  "Koeln/Koeln1/2015-04-23_11-55-07": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:49.825Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-13-26": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:01:53.757Z"
+  },
+  "Berlin/Berlin3/2015-04-17_12-42-30": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:02:01.731Z"
+  },
+  "Bremen/Bremen1/2015-04-18_18-02-19": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:02:03.122Z"
+  },
+  "Bremen/Bremen1/2015-04-18_18-19-11": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:02:07.752Z"
+  },
+  "Duesseldorf/Duesseldorf5/2015-04-22_17-46-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:02:13.247Z"
+  },
+  "Hannover/Hannover6/2015-04-20_17-17-39": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:02:33.489Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-28-16": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:02:38.981Z"
+  },
+  "Koeln/Koeln3/2015-04-23_13-36-05": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:02:45.002Z"
+  },
+  "Koeln/Koeln4/2015-04-23_14-42-25": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:02:52.819Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-09-21": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:02:59.424Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-45-16": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:08.162Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_16-50-07": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:16.547Z"
+  },
+  "Frankfurt/Frankfurt5/2015-04-24_18-50-07": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:25.378Z"
+  },
+  "Hannover/Hannover6/2015-04-20_17-09-28": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:30.677Z"
+  },
+  "Kassel/Kassel4/2015-05-15_16-05-39": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:31.837Z"
+  },
+  "Berlin/Berlin2/2015-04-17_12-04-29": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:34.114Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_15-49-09": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:35.151Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_12-41-30": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:39.923Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-44-56": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:41.262Z"
+  },
+  "Essen/Essen1/2015-04-22_11-30-32": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:47.199Z"
+  },
+  "Hannover/Hannover2/2015-04-20_12-11-49": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:53.706Z"
+  },
+  "Kassel/Kassel4/2015-05-15_15-46-48": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:03:59.573Z"
+  },
+  "Berlin/Berlin1/2015-04-17_11-01-16": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:04:05.401Z"
+  },
+  "Berlin/Berlin1/2015-04-17_11-09-22": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:04:07.016Z"
+  },
+  "Dortmund/Dortmund1/2015-04-21_16-05-10": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:04:17.390Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_12-49-42": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:04:33.847Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-37-46": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:04:36.967Z"
+  },
+  "Duesseldorf/Duesseldorf4/2015-04-22_16-25-46": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:04:40.586Z"
+  },
+  "Essen/Essen1/2015-04-22_11-44-12": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:04:46.088Z"
+  },
+  "Essen/Essen2/2015-04-22_12-08-16": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:04:51.050Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_13-24-31": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:04:56.594Z"
+  },
+  "Frankfurt/Frankfurt3/2015-04-24_14-05-11": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:05:00.643Z"
+  },
+  "Frankfurt/Frankfurt5/2015-04-24_18-50-48": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:05:05.834Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-42-30": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:05:11.513Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-38-49": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:05:16.561Z"
+  },
+  "Hannover/Hannover6/2015-04-20_16-53-02": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:05:22.714Z"
+  },
+  "Kassel/Kassel3/2015-05-15_15-29-33": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:05:33.663Z"
+  },
+  "Kassel/Kassel4/2015-05-15_15-33-10": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:05:38.791Z"
+  },
+  "Kassel/Kassel5/2015-05-15_16-33-32": {
+   "verdict": "corrected",
+   "route": "straight",
+   "inferred": "right",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:05:48.716Z"
+  },
+  "Koeln/Koeln1/2015-04-23_11-57-10": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:05:54.935Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-08-54": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:00.134Z"
+  },
+  "Koeln/Koeln2/2015-04-23_12-32-07": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:06.108Z"
+  },
+  "Koeln/Koeln2/2015-04-23_12-53-55": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:11.888Z"
+  },
+  "Koeln/Koeln3/2015-04-23_13-52-32": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:19.438Z"
+  },
+  "Koeln/Koeln5/2015-04-23_16-08-20": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:23.284Z"
+  },
+  "Koeln/Koeln5/2015-04-23_16-35-22": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "medium",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:29.955Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-10-00": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:31.782Z"
+  },
+  "Frankfurt/Frankfurt5/2015-04-24_19-12-49": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:35.189Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-10-30": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:38.079Z"
+  },
+  "Essen/Essen1/2015-04-22_11-45-35": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:41.169Z"
+  },
+  "Frankfurt/Frankfurt4/2015-04-24_17-45-35": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:42.653Z"
+  },
+  "Koeln/Koeln2/2015-04-23_12-33-22": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:46.556Z"
+  },
+  "Berlin/Berlin1/2015-04-17_10-59-24": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:48.230Z"
+  },
+  "Essen/Essen1/2015-04-22_11-47-22": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:51.732Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-25-11": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:06:56.854Z"
+  },
+  "Koeln/Koeln4/2015-04-23_14-27-27": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:00.271Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-22-31": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:08.114Z"
+  },
+  "Duesseldorf/Duesseldorf2/2015-04-22_15-04-19": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:12.876Z"
+  },
+  "Essen/Essen1/2015-04-22_11-33-45": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:16.404Z"
+  },
+  "Duesseldorf/Duesseldorf3/2015-04-22_15-30-17": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:20.570Z"
+  },
+  "Koeln/Koeln3/2015-04-23_13-47-02": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:24.891Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_12-45-17": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:29.246Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_13-16-12": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:33.413Z"
+  },
+  "Bochum/Bochum1/2015-04-21_17-31-24": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:38.949Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-38-34": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:40.435Z"
+  },
+  "Koeln/Koeln5/2015-04-23_16-21-03": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:49.139Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-46-32": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:50.618Z"
+  },
+  "Koeln/Koeln2/2015-04-23_13-14-14": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:51.580Z"
+  },
+  "Koeln/Koeln5/2015-04-23_16-10-48": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:07:55.521Z"
+  },
+  "Frankfurt/Frankfurt2/2015-04-24_13-40-43": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:00.162Z"
+  },
+  "Dortmund/Dortmund4/2015-04-21_13-15-26": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:05.418Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-45-05": {
+   "verdict": "corrected",
+   "route": "right",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:12.587Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_14-50-40": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:14.327Z"
+  },
+  "Kassel/Kassel1/2015-05-15_14-26-15": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:18.032Z"
+  },
+  "Koeln/Koeln3/2015-04-23_14-00-03": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:23.590Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-14-15": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:26.993Z"
+  },
+  "Kassel/Kassel2/2015-05-15_14-36-48": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:29.927Z"
+  },
+  "Kassel/Kassel2/2015-05-15_14-39-36": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:32.117Z"
+  },
+  "Koeln/Koeln3/2015-04-23_13-57-30": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:36.958Z"
+  },
+  "Berlin/Berlin4/2015-04-17_14-22-57": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:41.436Z"
+  },
+  "Essen/Essen2/2015-04-22_12-14-33": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:46.195Z"
+  },
+  "Dortmund/Dortmund5/2015-04-21_13-36-09": {
+   "verdict": "accept",
+   "route": "right",
+   "inferred": "right",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:50.523Z"
+  },
+  "Frankfurt/Frankfurt4/2015-04-24_18-34-53": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:08:52.893Z"
+  },
+  "Frankfurt/Frankfurt1/2015-04-24_13-32-13": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:04.613Z"
+  },
+  "Dortmund/Dortmund3/2015-04-21_12-01-30": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:06.288Z"
+  },
+  "Duesseldorf/Duesseldorf1/2015-04-22_13-18-31": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:10.785Z"
+  },
+  "Frankfurt/Frankfurt2/2015-04-24_13-56-00": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:17.328Z"
+  },
+  "Frankfurt/Frankfurt3/2015-04-24_17-38-39": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:23.485Z"
+  },
+  "Hannover/Hannover1/2015-04-20_10-51-54": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:28.774Z"
+  },
+  "Hannover/Hannover3/2015-04-20_13-38-38": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:33.830Z"
+  },
+  "Essen/Essen1/2015-04-22_11-20-36": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:39.717Z"
+  },
+  "Hannover/Hannover1/2015-04-20_11-36-27": {
+   "verdict": "accept",
+   "route": "left",
+   "inferred": "left",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:43.678Z"
+  },
+  "Kassel/Kassel4/2015-05-15_15-48-06": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:47.460Z"
+  },
+  "Essen/Essen1/2015-04-22_11-48-15": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:50.361Z"
+  },
+  "Essen/Essen3/2015-04-22_12-23-36": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:52.124Z"
+  },
+  "Koeln/Koeln1/2015-04-23_12-08-38": {
+   "verdict": "accept",
+   "route": "straight",
+   "inferred": "straight",
+   "confidence": "high",
+   "annotation_wrong": false,
+   "cf_wrong": false,
+   "t": "2026-10-23T11:09:53.339Z"
+  }
+ }
+}

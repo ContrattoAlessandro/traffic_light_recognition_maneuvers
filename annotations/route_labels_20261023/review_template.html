@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTLD Route Review</title>
+<style>
+:root {
+  --bg: #f6f6f3; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #dddcd6;
+  --accent: #2f5fd0; --ok: #1d8a4e; --warn: #b7791f; --bad: #c0392b; --chg: #d633c4;
+  --lamp-red: #e53935; --lamp-green: #18c964; --lamp-yellow: #f5b400; --lamp-off: #9e9e9e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --panel: #20201e; --ink: #ecebe6; --muted: #9c9b95; --line: #34332f;
+    --accent: #7aa2ff; --ok: #45c07a; --warn: #e0a640; --bad: #ef6b5e;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; gap: 16px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0 8px 0 0; }
+header .grow { flex: 1; }
+select, button, input[type=file] { font: inherit; color: inherit; }
+button, select { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--panel); }
+button.on kbd { background: transparent; color: inherit; border-color: currentColor; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; padding: 16px; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+#view { position: relative; overflow: hidden; background: #000; border-radius: 8px; aspect-ratio: 2 / 1; }
+#stage { position: absolute; left: 0; top: 0; width: 2048px; height: 1024px; transform-origin: 0 0; }
+#stage img, #stage svg { position: absolute; left: 0; top: 0; width: 2048px; height: 1024px; }
+#stage svg rect { fill: none; vector-effect: non-scaling-stroke; }
+#stage svg text { paint-order: stroke; stroke: #000; stroke-width: 3px; vector-effect: non-scaling-stroke; font-family: ui-monospace, monospace; font-weight: 700; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.scrub { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.scrub input { flex: 1; }
+.ticks { display: flex; height: 6px; margin-top: 4px; gap: 1px; }
+.ticks span { flex: 1; background: var(--line); border-radius: 2px; }
+.ticks span.m { background: var(--chg); }
+.ticks span.cur { outline: 2px solid var(--accent); }
+dl { display: grid; grid-template-columns: 120px 1fr; gap: 4px 10px; margin: 0; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 600; font-size: 12px; border: 1px solid currentColor; }
+.c-conflict { color: var(--bad); } .c-low { color: var(--warn); } .c-medium { color: var(--accent); } .c-high, .c-manual { color: var(--ok); }
+.cls-RR { color: var(--lamp-red); font-weight: 700; } .cls-RG { color: var(--ok); font-weight: 700; } .cls-NoR { color: var(--muted); font-weight: 700; }
+table { border-collapse: collapse; width: 100%; }
+td, th { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 6px; }
+#next img { width: 100%; border-radius: 6px; display: block; background: #000; }
+#map { width: 100%; height: 170px; background: var(--bg); border-radius: 6px; }
+.verdict { font-weight: 700; }
+.legend span { margin-right: 10px; white-space: nowrap; }
+.sw { display: inline-block; width: 18px; height: 10px; vertical-align: middle; margin-right: 4px; border: 2px solid; }
+.help { color: var(--muted); font-size: 12px; }
+.help kbd { margin: 0 1px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>DTLD route review</h1>
+  <label>Show <select id="filter">
+    <option value="todo">Not reviewed</option>
+    <option value="all">All</option>
+    <option value="conflict">Conflict</option>
+    <option value="low">Low confidence</option>
+    <option value="medium">Medium</option>
+    <option value="high">High</option>
+    <option value="done">Reviewed</option>
+  </select></label>
+  <span id="pos"></span>
+  <span class="grow"></span>
+  <span id="progress"></span>
+  <button id="export">Export reviews</button>
+  <label><button type="button" onclick="document.getElementById('import').click()">Import</button>
+  <input id="import" type="file" accept=".json" hidden></label>
+</header>
+<main>
+  <section class="card">
+    <div id="view"><div id="stage"><img id="img" alt=""><svg id="svg" viewBox="0 0 2048 1024"></svg></div></div>
+    <div class="scrub">
+      <button id="prevf" title="previous frame">◀</button>
+      <input id="slider" type="range" min="0" value="0">
+      <button id="nextf" title="next frame">▶</button>
+      <span id="fidx"></span>
+    </div>
+    <div class="ticks" id="ticks" title="magenta = frames where the route changes the image label"></div>
+    <div class="row">
+      <span>Overlay:</span>
+      <button data-mode="orig">Annotated <kbd>0</kbd></button>
+      <button data-mode="left">If left <kbd>1</kbd></button>
+      <button data-mode="straight">If straight <kbd>2</kbd></button>
+      <button data-mode="right">If right <kbd>3</kbd></button>
+      <span class="grow"></span>
+      <button id="zoom">Zoom on lamps <kbd>Z</kbd></button>
+    </div>
+    <div class="legend help">
+      <span><i class="sw" style="border-color:var(--lamp-green)"></i>relevant (solid, colour = state)</span>
+      <span><i class="sw" style="border-color:var(--muted);border-style:dashed"></i>same-intersection, not relevant</span>
+      <span><i class="sw" style="border-color:var(--chg)"></i>relevance changed vs. annotation</span>
+      <span>Tags: ● circle ← ↑ → arrows ↖ straight-left, P pedestrian, B bike, T tram, ? unknown</span>
+    </div>
+    <p class="help">
+      Verdict: <kbd>Space</kbd> inferred route correct · <kbd>A</kbd>/<kbd>S</kbd>/<kbd>D</kbd> actual route is left/straight/right ·
+      <kbd>U</kbd> can't tell · <kbd>X</kbd> annotation itself looks wrong (toggle) · <kbd>C</kbd> counterfactual looks wrong (toggle)<br>
+      Navigate: <kbd>J</kbd>/<kbd>K</kbd> next/previous session · <kbd>,</kbd>/<kbd>.</kbd> previous/next frame · <kbd>M</kbd> jump to next frame where the route matters
+    </p>
+  </section>
+  <aside class="card">
+    <h2>Session</h2>
+    <dl id="info"></dl>
+    <h2>This frame under each route</h2>
+    <table id="cftable"></table>
+    <h2>Your verdict</h2>
+    <div id="verdict" class="verdict">—</div>
+    <h2>Where it went next (next session)</h2>
+    <div id="next"></div>
+    <h2>GPS track (blue = this, orange = next, north up)</h2>
+    <svg id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"></svg>
+  </aside>
+</main>
+<script>
+const DATA = /*__DATA__*/null;
+const KEY = "dtld-route-review-v1";
+const PIC_TAG = ["●", "←", "↑", "→", "↖", "P", "B", "PB", "T", "?"];
+const STATE_COL = { red: "var(--lamp-red)", yellow: "var(--lamp-yellow)", red_yellow: "var(--lamp-yellow)", green: "var(--lamp-green)", off: "var(--lamp-off)", unknown: "var(--lamp-off)" };
+const ROUTES = ["left", "straight", "right"];
+
+let reviews = {};
+try { reviews = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { reviews = {}; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(reviews)); } catch (e) {} renderProgress(); }
+
+let list = [], si = 0, fi = 0, mode = "orig", zoom = true;
+const $ = id => document.getElementById(id);
+
+function applyFilter(keepId) {
+  const f = $("filter").value;
+  list = DATA.sessions.filter(s => {
+    const done = !!reviews[s.id];
+    if (f === "todo") return !done || s.id === keepId;
+    if (f === "done") return done;
+    if (f === "all") return true;
+    return s.conf === f;
+  });
+  si = Math.max(0, list.findIndex(s => s.id === keepId));
+  openSession();
+}
+
+function openSession() {
+  if (!list.length) { $("pos").textContent = "nothing to show"; $("svg").innerHTML = ""; $("img").removeAttribute("src"); return; }
+  const s = list[si];
+  // start on the frame where the route matters with the largest relevant lamp (closest to the stop line)
+  let best = 0, bestH = -1;
+  s.frames.forEach((f, i) => { if (!f.m) return; const h = Math.max(0, ...f.b.filter(b => b[6]).map(b => b[3])); if (h > bestH) { bestH = h; best = i; } });
+  fi = best;
+  $("slider").max = s.frames.length - 1;
+  $("ticks").innerHTML = s.frames.map((f, i) => `<span class="${f.m ? "m" : ""}" data-i="${i}"></span>`).join("");
+  renderInfo(); renderNext(); renderMap(); renderFrame();
+}
+
+function routeLabel(r) { return r ? r : "unknown"; }
+
+function renderInfo() {
+  const s = list[si];
+  $("pos").textContent = `${si + 1} / ${list.length}`;
+  const excl = Object.entries(s.excl).map(([k, v]) => `${k} ×${v}`).join(", ") || "none";
+  $("info").innerHTML = `
+    <dt>Session</dt><dd>${s.id} <span class="help">(${s.split})</span></dd>
+    <dt>Inferred route</dt><dd><b>${routeLabel(s.route)}</b> <span class="pill c-${s.conf}">${s.conf}</span></dd>
+    <dt>Pictogram cue</dt><dd>allows ${s.allowed.join(" / ") || "nothing (frames contradict each other)"} <span class="help">(${s.informative} informative frames; excluded: ${excl})</span></dd>
+    <dt>GPS cue</dt><dd>${s.gps ? `<b>${s.gps}</b>` : "none"}${s.turn !== null ? ` <span class="help">(turn ${s.turn > 0 ? "+" : ""}${s.turn}°, + = right)</span>` : ""}</dd>`;
+  renderVerdict();
+}
+
+function renderVerdict() {
+  const r = reviews[list[si].id];
+  if (!r) { $("verdict").textContent = "not reviewed"; return; }
+  const parts = [r.verdict === "accept" ? `✓ inferred route correct (${r.route})` : r.verdict === "unsure" ? "? can't tell" : `✎ actual route: ${r.route}`];
+  if (r.annotation_wrong) parts.push("annotation looks wrong");
+  if (r.cf_wrong) parts.push("counterfactual looks wrong");
+  $("verdict").textContent = parts.join(" · ");
+}
+
+function relSet(f) {
+  if (mode === "orig") return new Set(f.b.filter(b => b[6]).map(b => b[8]));
+  const c = f.cf[mode];
+  return c ? new Set(c[1]) : null;
+}
+
+function renderFrame() {
+  const s = list[si], f = s.frames[fi];
+  $("img").src = `../DTLD_jpg/${s.split}/${f.stem}.jpg`;
+  $("slider").value = fi;
+  $("fidx").textContent = `frame ${fi + 1}/${s.frames.length} · ${f.v} m/s`;
+  [...$("ticks").children].forEach((t, i) => t.classList.toggle("cur", i === fi));
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  $("zoom").classList.toggle("on", zoom);
+
+  // zoom box: union of same-intersection vehicle lamps (else all lamps), padded
+  const grp = f.b.filter(b => b[9]).length ? f.b.filter(b => b[9]) : f.b;
+  let x0 = 0, y0 = 0, x1 = 2048, y1 = 1024;
+  if (zoom && grp.length) {
+    x0 = Math.min(...grp.map(b => b[0])); y0 = Math.min(...grp.map(b => b[1]));
+    x1 = Math.max(...grp.map(b => b[0] + b[2])); y1 = Math.max(...grp.map(b => b[1] + b[3]));
+    let w = Math.max(x1 - x0, 240) * 1.5, h = w / 2;
+    if ((y1 - y0) * 1.5 > h) { h = (y1 - y0) * 1.5; w = h * 2; }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    w = Math.min(w, 2048); h = Math.min(h, 1024);
+    x0 = Math.min(Math.max(cx - w / 2, 0), 2048 - w); y0 = Math.min(Math.max(cy - h / 2, 0), 1024 - h);
+    x1 = x0 + w; y1 = y0 + h;
+  }
+  const W = $("view").clientWidth, scale = W / (x1 - x0);
+  $("stage").style.transform = `scale(${scale}) translate(${-x0}px, ${-y0}px)`;
+
+  const rel = relSet(f), orig = new Set(f.b.filter(b => b[6]).map(b => b[8]));
+  const fs = 13 / scale, sw = 2.5;
+  let svg = "";
+  for (const b of f.b) {
+    const [x, y, w, h, pic, st, isRel, front, uid, inGrp] = b;
+    const now = rel ? rel.has(uid) : false;
+    const changed = mode !== "orig" && rel && inGrp && now !== orig.has(uid);
+    const col = STATE_COL[DATA.states[st]];
+    let style;
+    if (now) style = `stroke:${col};stroke-width:${sw + 1}`;
+    else if (inGrp) style = `stroke:#fff;stroke-width:${sw - 0.5};stroke-dasharray:4 3`;
+    else style = `stroke:#fff;stroke-opacity:.35;stroke-width:1`;
+    const pad = 2 / scale;
+    svg += `<rect x="${x - pad}" y="${y - pad}" width="${w + 2 * pad}" height="${h + 2 * pad}" style="${style}"/>`;
+    if (changed) svg += `<rect x="${x - 4 * pad}" y="${y - 4 * pad}" width="${w + 8 * pad}" height="${h + 8 * pad}" style="stroke:var(--chg);stroke-width:2"/>`;
+    if (inGrp || now || (front && h > 12)) {
+      svg += `<text x="${x + w / 2}" y="${y - 4 / scale}" font-size="${fs}" text-anchor="middle" fill="${now ? col : "#fff"}">${PIC_TAG[pic]}</text>`;
+    }
+  }
+  if (rel === null) svg += `<text x="${x0 + 10 / scale}" y="${y0 + 24 / scale}" font-size="${18 / scale}" fill="var(--chg)">no lamp can serve this route here</text>`;
+  $("svg").innerHTML = svg;
+
+  const cfRows = ROUTES.map(r => {
+    const c = f.cf[r];
+    const isInf = r === s.route ? " ← inferred" : "";
+    return `<tr><td>${r}${isInf}</td><td>${c ? `<span class="cls-${c[0]}">${c[0]}</span>` : '<span class="help">not servable</span>'}</td></tr>`;
+  }).join("");
+  const ruleNote = f.ok === false ? `<tr><td colspan="2" class="c-conflict">rule does not reproduce the annotation for the inferred route — counterfactuals here are not trusted</td></tr>` : "";
+  $("cftable").innerHTML = `<tr><th>Route</th><th>Image label</th></tr><tr><td>annotated</td><td><span class="cls-${f.cls}">${f.cls}</span></td></tr>${cfRows}${ruleNote}`;
+}
+
+function renderNext() {
+  const n = list[si].next;
+  if (!n) { $("next").innerHTML = '<span class="help">no next session in this route folder</span>'; return; }
+  const k = Math.min(3, n.stems.length - 1);
+  $("next").innerHTML = `<img src="../DTLD_jpg/${n.split}/${n.stems[k]}.jpg" alt="next session frame"><div class="help">${n.id} · frame ${k + 1}</div>`;
+}
+
+function renderMap() {
+  const s = list[si];
+  const a = s.frames.map(f => f.ll), b = s.next ? s.next.ll : [];
+  const all = a.concat(b);
+  if (!all.length) { $("map").innerHTML = ""; return; }
+  const lat0 = all[0][0], k = Math.cos(lat0 * Math.PI / 180);
+  const P = all.map(([la, lo]) => [lo * k, -la]);
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 2e-5);
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  const T = ([x, y]) => `${(50 + (x - cx) / span * 84).toFixed(2)},${(50 + (y - cy) / span * 84).toFixed(2)}`;
+  const pa = P.slice(0, a.length).map(T).join(" "), pb = P.slice(a.length).map(T).join(" ");
+  const cur = T(P[fi]);
+  const metres = span * 111320;
+  $("map").innerHTML = `
+    <polyline points="${pa}" fill="none" stroke="var(--accent)" stroke-width="1.6"/>
+    ${pb ? `<polyline points="${pb}" fill="none" stroke="var(--warn)" stroke-width="1.6"/>` : ""}
+    <circle cx="${cur.split(",")[0]}" cy="${cur.split(",")[1]}" r="2" fill="var(--chg)"/>
+    <text x="3" y="97" font-size="5" fill="var(--muted)">box ≈ ${metres.toFixed(0)} m</text>`;
+}
+
+function renderProgress() {
+  const n = DATA.sessions.length, d = DATA.sessions.filter(s => reviews[s.id]).length;
+  $("progress").textContent = `${d} / ${n} reviewed`;
+}
+
+function setVerdict(verdict, route) {
+  const s = list[si], prev = reviews[s.id] || {};
+  reviews[s.id] = { verdict, route, inferred: s.route, confidence: s.conf, annotation_wrong: !!prev.annotation_wrong, cf_wrong: !!prev.cf_wrong, t: new Date().toISOString() };
+  save(); renderVerdict();
+  setTimeout(() => step(1), 150);
+}
+function toggleFlag(flag) {
+  const s = list[si];
+  const r = reviews[s.id] || { verdict: "unsure", route: null, inferred: s.route, confidence: s.conf };
+  r[flag] = !r[flag]; reviews[s.id] = r; save(); renderVerdict();
+}
+function step(d) {
+  if (!list.length) return;
+  if ($("filter").value === "todo") {
+    // drop reviewed sessions from the queue, then move to the nearest unreviewed one in direction d
+    let target = null;
+    for (let n = 1; n <= list.length; n++) {
+      const s = list[((si + d * n) % list.length + list.length) % list.length];
+      if (!reviews[s.id]) { target = s.id; break; }
+    }
+    list = list.filter(s => !reviews[s.id]);
+    si = Math.max(0, list.findIndex(s => s.id === target));
+    if (!list.length) { $("pos").textContent = "all reviewed"; return; }
+    openSession(); return;
+  }
+  si = (si + d + list.length) % list.length; openSession();
+}
+function frame(d) { const s = list[si]; fi = Math.min(Math.max(fi + d, 0), s.frames.length - 1); renderFrame(); renderMap(); }
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT" || e.ctrlKey || e.metaKey || e.altKey || !list.length) return;
+  const k = e.key.toLowerCase(), s = list[si];
+  const map = { "0": "orig", "1": "left", "2": "straight", "3": "right" };
+  if (k in map) { mode = map[k]; renderFrame(); }
+  else if (k === " ") { e.preventDefault(); if (s.route) setVerdict("accept", s.route); }
+  else if (k === "a") setVerdict(s.route === "left" ? "accept" : "corrected", "left");
+  else if (k === "s") setVerdict(s.route === "straight" ? "accept" : "corrected", "straight");
+  else if (k === "d") setVerdict(s.route === "right" ? "accept" : "corrected", "right");
+  else if (k === "u") setVerdict("unsure", null);
+  else if (k === "x") toggleFlag("annotation_wrong");
+  else if (k === "c") toggleFlag("cf_wrong");
+  else if (k === "j") step(1);
+  else if (k === "k") step(-1);
+  else if (k === ",") frame(-1);
+  else if (k === ".") frame(1);
+  else if (k === "m") { const n = s.frames.findIndex((f, i) => i > fi && f.m); fi = n >= 0 ? n : s.frames.findIndex(f => f.m); renderFrame(); renderMap(); }
+  else if (k === "z") { zoom = !zoom; renderFrame(); }
+});
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { mode = b.dataset.mode; renderFrame(); });
+$("zoom").onclick = () => { zoom = !zoom; renderFrame(); };
+$("slider").oninput = e => { fi = +e.target.value; renderFrame(); renderMap(); };
+$("ticks").onclick = e => { if (e.target.dataset.i) { fi = +e.target.dataset.i; renderFrame(); renderMap(); } };
+$("prevf").onclick = () => frame(-1);
+$("nextf").onclick = () => frame(1);
+$("filter").onchange = () => applyFilter(list[si]?.id);
+window.addEventListener("resize", () => list.length && renderFrame());
+$("export").onclick = () => {
+  const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), reviews }, null, 1)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "route_review_export.json"; a.click();
+};
+$("import").onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try { const j = JSON.parse(await file.text()); Object.assign(reviews, j.reviews || {}); save(); applyFilter(list[si]?.id); }
+  catch (err) { alert("Could not read that file: " + err); }
+};
+renderProgress();
+applyFilter(null);
+</script>
+</body>
+</html>

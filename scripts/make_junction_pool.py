@@ -17,7 +17,7 @@ Writes to --out (under data/, git-ignored: the crops are dataset images):
 - ``annotator.html``  open it in a browser: keyboard labelling, autosave, export of the answers as JSON.
 The annotator sees only the images, in shuffled order: never the label, the stratum or the dataset.
 
-    DATASETS=../traffic-light-detection/datasets python scripts/make_junction_pool.py
+    python scripts/make_junction_pool.py
 """
 import argparse
 import collections

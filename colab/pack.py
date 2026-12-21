@@ -31,7 +31,7 @@ R_COMMIT = "963205d"  # HEAD when R seed 1 started (2026-11-22 10:38); training 
 M_REF = "pre-cleanup"
 SETS = ("train_full", "rfdetr_coco_fit_mix")
 ROOTS = {  # local root -> folder in the package
-    os.path.normcase(r"C:\Users\alexa\Desktop\traffic-light-detection\datasets"): "datasets",
+    os.path.normcase(os.path.join(REPO, "datasets")): "datasets",
     os.path.normcase(os.path.join(REPO, "data")): "data",
 }
 COLAB_ROOT = "/content/opam"
