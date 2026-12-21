@@ -152,7 +152,15 @@ measured yet.
 - **Simulation domain.** R has never seen rendered images. In the closed-loop benchmark of the thesis (chapter 6,
   AWSIM, 10 runs per arm) R was not non-inferior to Autoware's map-based recognition: it crossed on red in 27 of 110
   approaches against 0 of 95. Most errors were greens read from pedestrian signals or other approaches, and reds
-  recognised late.
+  recognised late. The wrong greens came mostly from nearby Japanese pedestrian lanterns read as green circles, and
+  the stalls at the line from far horizontal lanterns with light housings that R did not detect.
+- **A model adapted to Japanese signals exists, outside this repository.** R fine-tuned on synthetic Unity renders of
+  the Nishishinjuku traffic-light models (no AWSIM frame in training; 3 epochs, lr 2e-5, mixed 1:1 with real
+  training images; epoch 2, threshold 0.30) ran 0 of 96 red encounters in the same benchmark, with no stall and the
+  same route time as Autoware's recognition, but with decision accuracy 0.971 against 0.987, so it is still not
+  non-inferior (thesis, chapter 6, arm H). It is delivered with the Autoware node as the `japan` model, next to
+  `base` (this R, threshold 0.35). Its generator was designed after looking at AWSIM test frames, so it is an
+  adaptation to that signal style, not evidence of generalization; use `base` for other signal styles.
 - **Lane-specific lights.** The rule takes the highest-scoring round light of the whole junction. Where different
   lanes have different circle colors, it can take the wrong one. In the US data this "another light decided" error
   is a large share of False-Go.
