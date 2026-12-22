@@ -1,6 +1,6 @@
 {
  "run": "runs/exp7_multi_F",
- "cache": "runs/exp7_multi_F\\eval",
+ "cache": "runs/exp7_multi_F/eval",
  "resolution": 1024,
  "selection": {
   "epoch": 3,

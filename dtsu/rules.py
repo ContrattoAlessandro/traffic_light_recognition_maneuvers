@@ -16,14 +16,28 @@ Rules (applied to the junction lights of one frame; per maneuver the highest-sco
   circle; the far turn (left in right-hand traffic) takes its arrow or else follows straight; the near turn is
   governed only by its own arrow, otherwise "none".
 """
+
 from . import DIRECTIONS
 
 # the order is fixed by the model's pictogram head: arrow_straight_right was the last class added
-PICTOGRAMS = ["circle", "arrow_left", "arrow_right", "arrow_straight", "arrow_straight_left", "unknown", "other",
-              "arrow_straight_right"]
+PICTOGRAMS = [
+    "circle",
+    "arrow_left",
+    "arrow_right",
+    "arrow_straight",
+    "arrow_straight_left",
+    "unknown",
+    "other",
+    "arrow_straight_right",
+]
 LAMP_COLORS = ["red", "yellow", "green"]
-ARROW_MOVES = {"arrow_left": {"left"}, "arrow_right": {"right"}, "arrow_straight": {"straight"},
-               "arrow_straight_left": {"straight", "left"}, "arrow_straight_right": {"straight", "right"}}
+ARROW_MOVES = {
+    "arrow_left": {"left"},
+    "arrow_right": {"right"},
+    "arrow_straight": {"straight"},
+    "arrow_straight_left": {"straight", "left"},
+    "arrow_straight_right": {"straight", "right"},
+}
 ROUND = ("circle", "unknown")
 UNKNOWN = "?"
 STATE = {"red": "red", "red_yellow": "red", "yellow": "yellow", "green": "green"}

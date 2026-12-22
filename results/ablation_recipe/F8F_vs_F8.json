@@ -1,6 +1,6 @@
 {
  "run": "runs/exp12_F8F",
- "cache": "runs/exp12_F8F\\eval",
+ "cache": "runs/exp12_F8F/eval",
  "resolution": 1024,
  "selection": {
   "epoch": 4,

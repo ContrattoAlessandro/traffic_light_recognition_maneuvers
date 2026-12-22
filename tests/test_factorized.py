@@ -1,4 +1,5 @@
 """Partial labels, class weights and the label-swapping flip of the factorized head."""
+
 import numpy as np
 
 from dtsu.factorized import IGNORE, attribute_table, class_weights, mirror_classes
@@ -13,10 +14,13 @@ def test_unlabelled_attributes_are_ignored():
 
 
 def test_class_weights_keep_the_count_weighted_mean_at_one():
-    counts = {"picto": {"circle": 1000, "arrow_left": 100, "arrow_right": 10}, "color": {"red": 500, "green": 400, "yellow": 50}}
+    counts = {
+        "picto": {"circle": 1000, "arrow_left": 100, "arrow_right": 10},
+        "color": {"red": 500, "green": 400, "yellow": 50},
+    }
     w = class_weights(counts, 0.5)
     for head, names in (("picto", PICTOGRAMS), ("color", LAMP_COLORS)):
-        n = {k: v for k, v in counts[head].items()}
+        n = counts[head]
         mean = sum(n[k] * w[head][names.index(k)] for k in n) / sum(n.values())
         assert abs(mean - 1) < 1e-4
     assert w["picto"][PICTOGRAMS.index("arrow_right")] > w["picto"][PICTOGRAMS.index("circle")]
@@ -32,7 +36,11 @@ def test_flip_permutation_swaps_arrows_and_is_an_involution():
         p, j, c = parse(n)
         q, k, d = parse(ext[perm[i]])
         assert (j, c) == (k, d)
-        assert q == {"arrow_left": "arrow_right", "arrow_right": "arrow_left", "arrow_straight_left": "arrow_straight_right",
-                     "arrow_straight_right": "arrow_straight_left"}.get(p, p)
+        assert q == {
+            "arrow_left": "arrow_right",
+            "arrow_right": "arrow_left",
+            "arrow_straight_left": "arrow_straight_right",
+            "arrow_straight_right": "arrow_straight_left",
+        }.get(p, p)
     assert ext[perm[ext.index(class_name("circle", True, "red"))]] == "circle|J|red"
     assert np.array_equal(sorted(perm), np.arange(len(ext)))

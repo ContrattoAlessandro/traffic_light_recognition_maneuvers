@@ -20,14 +20,15 @@ Steps of a model (``--steps``, default all, each skipped when its output exists)
 models frame by frame (``results/ablation_recipe/``, ``results/ablation_resolution/``), using the published runs
 and their published selections where they exist.
 """
+
 import argparse
 import os
 import subprocess
 import sys
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, REPO)
-from dtsu.experiments import EXPERIMENTS, STEPS, evaluate_command, export_command, step_command, train_command  # noqa: E402
+from dtsu.coco import annotation_file
+from dtsu.experiments import EXPERIMENTS, STEPS, evaluate_command, export_command, step_command, train_command
+from dtsu.paths import REPO
 
 STEP_NAMES = ("labels", "export", "train", "evaluate")
 
@@ -48,7 +49,7 @@ def reproduce(name, seed, steps, dry):
     seed = exp.seeds[0] if seed is None else seed
     if "labels" in steps and not exists("data/labels"):
         run(["scripts/build_labels.py"], dry)
-    if "export" in steps and not exists(os.path.join(exp.dataset_dir, "train", "_annotations.coco.json")):
+    if "export" in steps and not exists(annotation_file(exp.dataset_dir, "train")):
         run(export_command(exp), dry)
     out = exp.new_run_dir(seed)
     if "train" in steps:
@@ -79,11 +80,16 @@ def ablation(name, force, dry):
 
 
 def listing():
-    print(f"{'model':<5} {'head':<10} {'sources':<28} {'res':>5} {'ep':>3} {'batch':>6} {'weights':>8} {'flip':>5}  seeds      published run")
+    print(
+        f"{'model':<5} {'head':<10} {'sources':<28} {'res':>5} {'ep':>3} {'batch':>6} {'weights':>8} {'flip':>5}  "
+        f"{'seeds':<10} published run"
+    )
     for e in EXPERIMENTS.values():
-        print(f"{e.name:<5} {e.head:<10} {'+'.join(e.sources):<28} {e.resolution:>5} {e.epochs:>3} "
-              f"{f'{e.batch_size}x{e.grad_accum}':>6} {str(e.class_weights):>8} {str(e.flip_swap):>5}  "
-              f"{','.join(str(s) for s in e.seeds):<10} {e.run or '(not trained yet)'}")
+        print(
+            f"{e.name:<5} {e.head:<10} {'+'.join(e.sources):<28} {e.resolution:>5} {e.epochs:>3} "
+            f"{f'{e.batch_size}x{e.grad_accum}':>6} {e.class_weights!s:>8} {e.flip_swap!s:>5}  "
+            f"{','.join(str(s) for s in e.seeds):<10} {e.run or '(not trained yet)'}"
+        )
     print("\nAblation steps (new - old, result file under results/):")
     for s in STEPS:
         print(f"  {s.new:>4} - {s.old:<4} changes {', '.join(s.changes):<28} {s.file}")
@@ -94,8 +100,12 @@ def main():
     ap.add_argument("model", nargs="?", choices=list(EXPERIMENTS))
     ap.add_argument("--seed", type=int, help="default: the model's first seed")
     ap.add_argument("--steps", nargs="+", choices=STEP_NAMES, default=list(STEP_NAMES))
-    ap.add_argument("--ablation", metavar="MODEL", choices=list(EXPERIMENTS),
-                    help="write the paired result files of the ablation steps involving MODEL")
+    ap.add_argument(
+        "--ablation",
+        metavar="MODEL",
+        choices=list(EXPERIMENTS),
+        help="write the paired result files of the ablation steps involving MODEL",
+    )
     ap.add_argument("--force", action="store_true", help="with --ablation: rewrite existing result files")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--dry-run", action="store_true")

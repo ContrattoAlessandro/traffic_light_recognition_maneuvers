@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,8 +7,10 @@ name = "dtsu"
 version = "1.0.0"
 description = "Maneuver-level traffic signal understanding with a factorized, partially supervised traffic light detector"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Alessandro Contratto" }]
+keywords = ["traffic light recognition", "autonomous driving", "object detection", "partial labels", "RF-DETR"]
 requires-python = ">=3.12"
 # Exact versions used for every reported result: requirements.txt (install PyTorch from its CUDA index first).
 dependencies = [
@@ -24,8 +26,8 @@ dependencies = [
 
 [project.optional-dependencies]
 onnx = ["onnx>=1.23", "onnxruntime>=1.32"]
-dev = ["pytest>=9", "ruff>=0.15"]
 figures = ["matplotlib>=3.11"]
+dev = ["pytest>=9", "ruff==0.17.6"]
 
 [project.urls]
 Repository = "https://github.com/ContrattoAlessandro/traffic_light_recognition_maneuvers"
@@ -35,12 +37,16 @@ packages = ["dtsu"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts", "deploy"]  # the tests also import functions of both
 
 [tool.ruff]
-line-length = 160
+line-length = 120
 target-version = "py312"
-extend-exclude = ["Thesis", "runs", "data", "datasets"]
+extend-exclude = ["Thesis", "Paper", "runs", "data", "datasets"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I"]
-ignore = ["E731", "E741"]
+select = ["E", "F", "W", "I", "B", "C4", "PERF", "PIE", "RET", "RUF", "SIM", "UP"]
+ignore = [
+    "RUF001", "RUF002",  # minus signs, dashes and arrows are meant in the tables
+    "SIM108",            # an if-else block can be clearer than a nested expression
+]

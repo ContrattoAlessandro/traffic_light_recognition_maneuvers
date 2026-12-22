@@ -1,6 +1,6 @@
 {
  "run": "runs/M_seed1",
- "cache": "runs/M_seed1\\eval",
+ "cache": "runs/M_seed1/eval",
  "resolution": 1024,
  "selection": {
   "epoch": 3,

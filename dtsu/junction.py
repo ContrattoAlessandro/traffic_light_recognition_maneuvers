@@ -12,11 +12,12 @@ error the junction prediction explains, against the same (heuristic) labels.
 Audit (``audit_estimates``): per stratum, the share of sampled labels a blind annotator confirms (Wilson 95% CI), and
 per dataset the stratum-weighted precision and recall of the labels, with a Beta-posterior interval.
 """
+
 import numpy as np
 import torch
-from torchvision.ops import box_convert
 
-from .stats import match, wilson
+from .boxes import to_xyxy
+from .stats import ci95, match, wilson
 
 ORACLE_MODES = ("fix_missed", "fix_false", "matched", "matched_drop_unmatched")
 
@@ -25,18 +26,12 @@ def oracle_frame(d, gt_boxes, gt_junction, size, mode):
     """d: detections of one frame already through ``evaluation.kept`` (normalized cxcywh boxes); gt_boxes: [n, 4]
     xyxy pixels; gt_junction: n bools; size: (w, h) of the image. -> d with the junction flag replaced as the mode says,
     and the match of every detection (labelled-light index, -1 = none)."""
-    n = len(d["score"])
     j = (d["junction"] > 0.5).float()
-    if not n:
-        return dict(d, junction=j), torch.zeros(0, dtype=torch.long)
-    w, h = size
-    boxes = box_convert(d["box"], "cxcywh", "xyxy") * torch.tensor([w, h, w, h], dtype=torch.float32)
     gt = torch.as_tensor(gt_boxes, dtype=torch.float32).reshape(-1, 4)
-    m = match(boxes, d["score"], gt, torch.zeros(len(gt), dtype=torch.bool), "center")
+    m = match(to_xyxy(d["box"], size), d["score"], gt, torch.zeros(len(gt), dtype=torch.bool), "center")
     hit = m >= 0
-    label = torch.zeros(n)
-    if hit.any():
-        label[hit] = torch.tensor([float(gt_junction[i]) for i in m[hit].tolist()])
+    label = torch.zeros(len(j))
+    label[hit] = torch.tensor([float(gt_junction[i]) for i in m[hit].tolist()])
     if mode in ("matched", "matched_drop_unmatched"):
         j[hit] = label[hit]
     elif mode == "fix_missed":
@@ -67,7 +62,9 @@ def stratum_rates(items, answers):
     for it in items:
         if it.get("qc_of"):
             continue
-        s = out.setdefault(it["stratum"], {"label": it["label"], "sampled": 0, "answered": 0, "unclear": 0, "confirmed": 0})
+        s = out.setdefault(
+            it["stratum"], {"label": it["label"], "sampled": 0, "answered": 0, "unclear": 0, "confirmed": 0}
+        )
         s["sampled"] += 1
         a = answers.get(it["id"])
         if a is None:
@@ -109,7 +106,7 @@ def audit_estimates(rates, population, draws=20000, seed=0):
             true_j += size * (1 - p)
 
     def summary(x):
-        return {"estimate": float(np.median(x)), "ci95": [float(np.percentile(x, 2.5)), float(np.percentile(x, 97.5))]}
+        return {"estimate": float(np.median(x)), "ci95": ci95(x)}
 
     out = {"labelled_J": int(lab_j), "labelled_N": int(lab_n)}
     if lab_j:
@@ -122,8 +119,11 @@ def audit_estimates(rates, population, draws=20000, seed=0):
 
 def self_agreement(items, answers):
     """Agreement of the repeated items with their first answer (both answered), and Cohen's kappa."""
-    pairs = [(answers[it["qc_of"]], answers[it["id"]]) for it in items
-             if it.get("qc_of") and it["id"] in answers and it["qc_of"] in answers]
+    pairs = [
+        (answers[it["qc_of"]], answers[it["id"]])
+        for it in items
+        if it.get("qc_of") and it["id"] in answers and it["qc_of"] in answers
+    ]
     if not pairs:
         return None
     a, b = np.array(pairs).T

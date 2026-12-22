@@ -4,20 +4,21 @@ Uses the official DTLD parser (https://github.com/julimueller/dtld_parsing, ``pi
 PYTHONPATH): ``DriveuDatabase(...).images[i].get_labeled_image()`` demosaics each image; it is saved with PIL's
 default JPEG settings. Existing files are kept unless --overwrite.
 """
+
 import argparse
 import os
-import sys
 
 from PIL import Image
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from dtsu.paths import DATASETS  # noqa: E402
+from dtsu.paths import DATASETS
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--raw", default=os.path.join(DATASETS, "DTLD"), help="DTLD root (the city folders)")
-    ap.add_argument("--labels", default=os.path.join(DATASETS, "DTLD", "v2.0"), help="folder with DTLD_{train,test}.json")
+    ap.add_argument(
+        "--labels", default=os.path.join(DATASETS, "DTLD", "v2.0"), help="folder with DTLD_{train,test}.json"
+    )
     ap.add_argument("--out", default=os.path.join(DATASETS, "DTLD_jpg"))
     ap.add_argument("--overwrite", action="store_true")
     args = ap.parse_args()

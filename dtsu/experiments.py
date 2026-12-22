@@ -17,6 +17,7 @@ Published runs keep the folder names of the research log (``docs/EXPERIMENT_LOG.
 to its entry. A model whose ``run`` is None has not been trained yet; ``scripts/reproduce.py`` writes it to
 ``runs/<name>``.
 """
+
 from dataclasses import dataclass, fields
 
 SOURCES = ("dtld", "atlas", "openlane", "bdd")
@@ -64,34 +65,107 @@ class Experiment:
 RECIPE_FIELDS = ("head", "sources", "resolution", "epochs", "batch_size", "grad_accum", "class_weights", "flip_swap")
 EFFECTIVE_BATCH = ("batch_size", "grad_accum")  # the same effective batch counts as the same recipe
 
-EXPERIMENTS = {e.name: e for e in (
-    Experiment("M", "baseline: joint maneuver + color classes, data with maneuver labels only", head="moves",
-               sources=MOVES_SOURCES, resolution=1024, epochs=4, class_weights=None, flip_swap=False,
-               seeds=(None, 1, 2), run="runs/rfdetr_m_mix", selection=(1, 0.25), log="Exp 5"),
-    Experiment("F0", "factorized head on the two datasets M draws from: DTLD + OpenLane-V2", sources=("dtld", "openlane"),
-               resolution=1024, class_weights=None, flip_swap=False, run="runs/exp13_F0", selection=(3, 0.2),
-               log="Exp 13"),
-    Experiment("F7", "factorized head, partial labels: DTLD + ATLAS + OpenLane-V2", sources=("dtld", "atlas", "openlane"),
-               resolution=1024, class_weights=None, flip_swap=False, run="runs/exp7_multi_F", selection=(3, 0.25),
-               log="Exp 7"),
-    Experiment("F8", "+ BDD100K train", resolution=1024, class_weights=None, flip_swap=False, run="runs/exp8_bdd_F",
-               selection=(3, 0.45), log="Exp 8"),
-    Experiment("W", "+ class-weighted cross-entropy (n_c^-0.5)", resolution=1024, flip_swap=False, run="runs/exp9_W",
-               selection=(1, 0.25), log="Exp 9"),
-    Experiment("F8F", "F8 + label-swapping flip, without class weights", resolution=1024, class_weights=None,
-               run="runs/exp12_F8F", selection=(4, 0.35), log="Exp 12"),
-    Experiment("WF", "+ label-swapping horizontal flip", resolution=1024, run="runs/exp9_WF", selection=(4, 0.35),
-               log="Exp 9"),
-    Experiment("R", "input 1024 -> 1280 px (main model)", seeds=(0, 1, 2), run="runs/exp10_R", selection=(2, 0.35),
-               log="Exp 10"),
-    Experiment("S", "input 1280 -> 1536 px (not chosen: twice the latency)", resolution=1536, batch_size=2,
-               grad_accum=8, run="runs/exp11_S", selection=(2, 0.35), log="Exp 11"),
-)}
+EXPERIMENTS = {
+    e.name: e
+    for e in (
+        Experiment(
+            "M",
+            "baseline: joint maneuver + color classes, data with maneuver labels only",
+            head="moves",
+            sources=MOVES_SOURCES,
+            resolution=1024,
+            epochs=4,
+            class_weights=None,
+            flip_swap=False,
+            seeds=(None, 1, 2),
+            run="runs/rfdetr_m_mix",
+            selection=(1, 0.25),
+            log="Exp 5",
+        ),
+        Experiment(
+            "F0",
+            "factorized head on the two datasets M draws from: DTLD + OpenLane-V2",
+            sources=("dtld", "openlane"),
+            resolution=1024,
+            class_weights=None,
+            flip_swap=False,
+            run="runs/exp13_F0",
+            selection=(3, 0.2),
+            log="Exp 13",
+        ),
+        Experiment(
+            "F7",
+            "factorized head, partial labels: DTLD + ATLAS + OpenLane-V2",
+            sources=("dtld", "atlas", "openlane"),
+            resolution=1024,
+            class_weights=None,
+            flip_swap=False,
+            run="runs/exp7_multi_F",
+            selection=(3, 0.25),
+            log="Exp 7",
+        ),
+        Experiment(
+            "F8",
+            "+ BDD100K train",
+            resolution=1024,
+            class_weights=None,
+            flip_swap=False,
+            run="runs/exp8_bdd_F",
+            selection=(3, 0.45),
+            log="Exp 8",
+        ),
+        Experiment(
+            "W",
+            "+ class-weighted cross-entropy (n_c^-0.5)",
+            resolution=1024,
+            flip_swap=False,
+            run="runs/exp9_W",
+            selection=(1, 0.25),
+            log="Exp 9",
+        ),
+        Experiment(
+            "F8F",
+            "F8 + label-swapping flip, without class weights",
+            resolution=1024,
+            class_weights=None,
+            run="runs/exp12_F8F",
+            selection=(4, 0.35),
+            log="Exp 12",
+        ),
+        Experiment(
+            "WF",
+            "+ label-swapping horizontal flip",
+            resolution=1024,
+            run="runs/exp9_WF",
+            selection=(4, 0.35),
+            log="Exp 9",
+        ),
+        Experiment(
+            "R",
+            "input 1024 -> 1280 px (main model)",
+            seeds=(0, 1, 2),
+            run="runs/exp10_R",
+            selection=(2, 0.35),
+            log="Exp 10",
+        ),
+        Experiment(
+            "S",
+            "input 1280 -> 1536 px (not chosen: twice the latency)",
+            resolution=1536,
+            batch_size=2,
+            grad_accum=8,
+            run="runs/exp11_S",
+            selection=(2, 0.35),
+            log="Exp 11",
+        ),
+    )
+}
 
 
 @dataclass(frozen=True)
 class Step:
     """One ablation step: ``new`` against ``old``, paired on the same frames, in ``file``."""
+
     new: str
     old: str
     changes: tuple  # recipe fields that differ between the two models
@@ -130,6 +204,11 @@ RESULTS = {
 
 LATENCY_MS = {1024: 22, 1280: 29.5, 1536: 54}  # network only, RTX 5070, bf16, batch 1
 
+# The perception cells (``dtsu.evaluation.CELLS``) of the datasets that no model trains on. The out-of-domain score of
+# the paper is the mean center AP over these five cells.
+OOD_DATASETS = {"lisa": ("lisa_day", "lisa_night"), "s2tld": ("s2tld_720p", "s2tld_1080p"), "vzc": ("vzc_all",)}
+OOD_AP = tuple(cell for cells in OOD_DATASETS.values() for cell in cells)
+
 
 def differences(a, b):
     """Recipe fields in which experiments a and b differ (batch size and accumulation only if the effective batch
@@ -149,9 +228,27 @@ def export_command(exp):
 
 
 def train_command(exp, seed=0, out_dir=None):
-    cmd = ["scripts/train.py", "--dataset-dir", exp.dataset_dir, "--out-dir", out_dir or exp.new_run_dir(seed),
-           "--variant", "RFDETRMedium", "--resolution", str(exp.resolution), "--epochs", str(exp.epochs),
-           "--batch-size", str(exp.batch_size), "--grad-accum", str(exp.grad_accum), "--lr", "1e-4", "--lr-encoder", "1.5e-4"]
+    cmd = [
+        "scripts/train.py",
+        "--dataset-dir",
+        exp.dataset_dir,
+        "--out-dir",
+        out_dir or exp.new_run_dir(seed),
+        "--variant",
+        "RFDETRMedium",
+        "--resolution",
+        str(exp.resolution),
+        "--epochs",
+        str(exp.epochs),
+        "--batch-size",
+        str(exp.batch_size),
+        "--grad-accum",
+        str(exp.grad_accum),
+        "--lr",
+        "1e-4",
+        "--lr-encoder",
+        "1.5e-4",
+    ]
     if exp.head == "moves":
         cmd.append("--moves")
     if exp.class_weights is not None:
@@ -176,7 +273,7 @@ def evaluate_command(name, seed=0, run=None, out=None):
     exp = EXPERIMENTS[name]
     run = run or exp.new_run_dir(seed)
     if out is None:
-        out = (f"results/seeds/{name}_seed{seed}.json" if seed not in (0, None) else f"results/reproduced/{name}.json")
+        out = f"results/seeds/{name}_seed{seed}.json" if seed not in (0, None) else f"results/reproduced/{name}.json"
     script = "scripts/evaluate_moves.py" if exp.head == "moves" else "scripts/evaluate.py"
     return [script, "--run", run, "--out", out]
 
@@ -187,7 +284,26 @@ def step_command(step):
     ea, eb = EXPERIMENTS[a], EXPERIMENTS[b]
     out = "results/" + step.file
     if eb.head == "moves":  # M against a factorized model: M is --run, the factorized model the reference ("a")
-        return (["scripts/evaluate_moves.py", "--run", eb.run_dir(), *selection_args(eb), "--reference", ea.run_dir(),
-                 *selection_args(ea, "reference-"), "--no-detection", "--out", out])
-    return (["scripts/evaluate.py", "--run", ea.run_dir(), *selection_args(ea), "--reference", eb.run_dir(),
-             *selection_args(eb, "reference-"), "--out", out])
+        return [
+            "scripts/evaluate_moves.py",
+            "--run",
+            eb.run_dir(),
+            *selection_args(eb),
+            "--reference",
+            ea.run_dir(),
+            *selection_args(ea, "reference-"),
+            "--no-detection",
+            "--out",
+            out,
+        ]
+    return [
+        "scripts/evaluate.py",
+        "--run",
+        ea.run_dir(),
+        *selection_args(ea),
+        "--reference",
+        eb.run_dir(),
+        *selection_args(eb, "reference-"),
+        "--out",
+        out,
+    ]

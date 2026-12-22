@@ -106,7 +106,6 @@ any such node has to provide.
   as passable.
 - **Native recognition.** Switch off Autoware's map-based traffic-light pipeline so only this node publishes on
   the topic.
-
 - **Shared lanterns.** Several regulatory elements can share one lantern (for example a straight lane and a
   right-turn lane). Autoware's planner keeps one module per lane and may reuse the module of another regulatory
   element that shares the lantern, so a camera-only source must publish the state on every regulatory element that

@@ -1,41 +1,36 @@
 """Build maneuver-level traffic-signal labels from OpenLane-V2 annotations.
 
-For every frame we derive, for each ego maneuver d in DIRECTIONS, the color of
-the traffic signal controlling it (none/red/yellow/green) and the implied
-passability. The derivation follows the paper's data-construction section, with
-the details it leaves open filled in as documented in docs/EXPERIMENT_LOG.md:
+For every frame we derive, for each ego maneuver in DIRECTIONS, the color of the traffic signal controlling it (none,
+red, yellow or green) and the implied passability. The derivation follows the data construction of Zou et al., with the
+details it leaves open filled in as documented in docs/EXPERIMENT_LOG.md:
 
-1. Traffic lights are traffic elements whose attribute is a color. Each light is
-   linked by ``topology_lcte`` to the lane centerlines that must obey it.
-2. The movements a linked lane leads into are found by walking its successors
-   (``topology_lclc``) until the first intersection connector ahead of the ego
-   vehicle, and classifying that connector's heading change as straight / left /
-   right / U-turn (U-turn stays a lane movement so that U-turn-only lights stay
-   specific, but it is not an output maneuver). Lanes cut off by the annotation range give no movement and
-   are treated as generic (they control "straight" and, by inheritance, "left").
-3. Lights are kept only when they control lanes heading the ego's way, at the
-   nearest intersection ahead. This drops opposite / crossing traffic and signals
-   of distant intersections. When no such lane is ahead (the ego has passed the
-   stop line), the approach lanes just behind the ego are used instead.
-4. Directions: straight takes lights covering straight (or generic lanes); left
-   takes lights covering left, else inherits straight (permissive left on the
-   ball light); right takes only dedicated right-turn lights, else none. Among candidates the most
-   specific lights (smallest movement set) win; remaining color disagreement
-   marks the frame as conflicting. These right-hand-traffic rules are applied
-   everywhere by default, which matches the paper's Fig. 3; ``--traffic-side auto``
-   instead detects left-hand traffic (Singapore scenes of subset_B) per segment and
+1. Traffic lights are traffic elements whose attribute is a color. Each light is linked by ``topology_lcte`` to the
+   lane centerlines that must obey it.
+2. The movements a linked lane leads into are found by walking its successors (``topology_lclc``) until the first
+   intersection connector ahead of the ego vehicle, and classifying that connector's heading change as straight, left,
+   right or U-turn (a U-turn stays a lane movement, so that U-turn-only lights stay specific, but it is not an output
+   maneuver). Lanes cut off by the annotation range give no movement and are treated as generic: they control
+   "straight" and, by inheritance, "left".
+3. Lights are kept only when they control lanes heading the ego's way, at the nearest intersection ahead. This drops
+   opposite and crossing traffic and the signals of distant intersections. When no such lane is ahead (the ego has
+   passed the stop line), the approach lanes just behind the ego are used instead.
+4. Maneuvers: straight takes the lights covering straight (or generic lanes); left takes those covering left, else
+   inherits straight (permissive left on the ball light); right takes only dedicated right-turn lights, else none.
+   Among the candidates the most specific lights (smallest movement set) win; a remaining color disagreement marks the
+   frame as conflicting. These right-hand-traffic rules are applied everywhere by default, which matches Fig. 3 of
+   Zou et al.; ``--traffic-side auto`` instead detects left-hand traffic (Singapore scenes of subset_B) per segment and
    swaps the roles of left and right there.
 """
+
 import argparse
 import collections
 import glob
-import json
 import os
 
 import numpy as np
 
 from . import DIRECTIONS, color_to_pass
-from .jsonio import read_json
+from .jsonio import read_json, write_jsonl
 
 FRONT_CAMERAS = ("ring_front_center", "CAM_FRONT")  # subset_A (Argoverse 2), subset_B (nuScenes)
 LIGHT_COLORS = {1: "red", 2: "green", 3: "yellow"}  # traffic_element attribute -> color
@@ -45,8 +40,8 @@ ALIGNED_DEG = 60.0  # a lane heads the ego's way if its heading is within this o
 STRAIGHT_DEG = 30.0  # |turn| below this is straight
 UTURN_DEG = 135.0  # |turn| above this is a U-turn
 AHEAD_X = 0.0  # a lane counts as "ahead" if it ends beyond this x (metres)
-# a connector is the junction being entered if it starts beyond this x: at the stop line the
-# junction starts slightly behind the ego origin, while junctions being left start far behind
+# a connector is the junction being entered if it starts beyond this x: at the stop line the junction starts slightly
+# behind the ego origin, while junctions being left start far behind
 ENTERING_X = -3.0
 SAME_JUNCTION_M = 10.0  # lanes whose stop line is within this of the nearest one share the junction
 TRAVERSE_M = 30.0  # approach lanes ending at most this far behind the ego still apply while crossing
@@ -78,9 +73,8 @@ def classify_turn(points):
 def lane_movements(i, lanes, lclc, ahead_x=ENTERING_X):
     """Movements reachable from lane i through its first connector starting beyond ahead_x.
 
-    Returns (movements, stop_x): the set of maneuvers and the x coordinate where
-    the junction starts, or (set(), None) when no connector is reached.
-    """
+    Returns (movements, stop_x): the set of maneuvers and the x coordinate where the junction starts, or (set(), None)
+    when no connector is reached."""
     moves, stops = set(), []
     frontier, seen = [(i, 0)], {i}
     while frontier:
@@ -100,15 +94,21 @@ def lane_movements(i, lanes, lclc, ahead_x=ENTERING_X):
 
 
 def build_frame(info):
+    """One OpenLane-V2 annotation -> label record (step 1 to 4 of the module's docstring), for both traffic sides."""
     ann = info["annotation"]
     lanes = [
-        {"pts": np.asarray(l["points"], dtype=np.float64), "connector": bool(l.get("is_intersection_or_connector", False))}
-        for l in ann["lane_centerline"]
+        {
+            "pts": np.asarray(lane["points"], dtype=np.float64),
+            "connector": bool(lane.get("is_intersection_or_connector", False)),
+        }
+        for lane in ann["lane_centerline"]
     ]
     tes = ann["traffic_element"]
     n_l, n_t = len(lanes), len(tes)
     lclc = np.asarray(ann["topology_lclc"], dtype=np.int64).reshape(n_l, n_l) if n_l else np.zeros((0, 0), int)
-    lcte = np.asarray(ann["topology_lcte"], dtype=np.int64).reshape(n_l, n_t) if n_l and n_t else np.zeros((n_l, n_t), int)
+    lcte = (
+        np.asarray(ann["topology_lcte"], dtype=np.int64).reshape(n_l, n_t) if n_l and n_t else np.zeros((n_l, n_t), int)
+    )
 
     lights = [j for j, t in enumerate(tes) if t["attribute"] in LIGHT_COLORS]
 
@@ -118,7 +118,9 @@ def build_frame(info):
         moves, stop_x = lane_movements(i, lanes, lclc)
         pts = lanes[i]["pts"]
         if not moves:  # no junction within range: fall back to linked road-sign arrows
-            moves = {SIGN_MOVES[tes[j]["attribute"]] for j in np.flatnonzero(lcte[i]) if tes[j]["attribute"] in SIGN_MOVES}
+            moves = {
+                SIGN_MOVES[tes[j]["attribute"]] for j in np.flatnonzero(lcte[i]) if tes[j]["attribute"] in SIGN_MOVES
+            }
         if stop_x is None:
             stop_x = pts[-1, 0]
         # connectors are judged by their entry heading, other lanes by their end heading
@@ -135,10 +137,9 @@ def build_frame(info):
         nearest = min(lane_info[i]["stop_x"] for i in candidates)
         relevant = {i for i in candidates if lane_info[i]["stop_x"] <= nearest + SAME_JUNCTION_M}
     else:
-        # Ego has passed the stop line and is crossing the junction: the signal it crosses
-        # under still applies (paper Fig. 2), via the approach lanes just behind it.
-        behind = [i for i, li in lane_info.items()
-                  if li["aligned"] and -TRAVERSE_M < lanes[i]["pts"][-1, 0] <= AHEAD_X]
+        # The ego has passed the stop line and is crossing the junction: the signal it crosses under still applies
+        # (Fig. 2 of Zou et al.), through the approach lanes just behind it.
+        behind = [i for i, li in lane_info.items() if li["aligned"] and -TRAVERSE_M < lanes[i]["pts"][-1, 0] <= AHEAD_X]
         last = max((lanes[i]["pts"][-1, 0] for i in behind), default=None)
         relevant = {i for i in behind if lanes[i]["pts"][-1, 0] >= last - SAME_JUNCTION_M}
         for i in relevant:
@@ -153,8 +154,12 @@ def build_frame(info):
             light_moves[j] = (LIGHT_COLORS[tes[j]["attribute"]], set().union(*(lane_info[i]["moves"] for i in linked)))
 
     boxes = [
-        {"box": [v for p in tes[j]["points"] for v in p], "color": LIGHT_COLORS[tes[j]["attribute"]], "relevant": j in light_moves,
-         "moves": sorted(light_moves[j][1]) if j in light_moves else []}
+        {
+            "box": [v for p in tes[j]["points"] for v in p],
+            "color": LIGHT_COLORS[tes[j]["attribute"]],
+            "relevant": j in light_moves,
+            "moves": sorted(light_moves[j][1]) if j in light_moves else [],
+        }
         for j in lights
     ]
     camera = next(c for c in FRONT_CAMERAS if c in info["sensor"])
@@ -174,9 +179,8 @@ def build_frame(info):
 def assign_directions(light_moves, side="right"):
     """Map lights to the three maneuvers for right-hand ("right") or left-hand ("left") traffic.
 
-    The turn across oncoming traffic ("far" turn: left in right-hand traffic) is governed
-    by the approach signal unless a light covers it; the "near"
-    turn (right in right-hand traffic) is only set by a dedicated signal.
+    The turn across oncoming traffic ("far" turn: left in right-hand traffic) is governed by the approach signal
+    unless a light covers it; the "near" turn (right in right-hand traffic) is only set by a dedicated signal.
     """
     far, near = ("left", "right") if side == "right" else ("right", "left")
 
@@ -187,7 +191,7 @@ def assign_directions(light_moves, side="right"):
         best = min(n for n, _ in cands)
         colors = {c for n, c in cands if n == best}
         if len(colors) > 1:
-            return sorted(colors)[0], True
+            return min(colors), True
         return colors.pop(), False
 
     out = {"straight": pick(lambda m: "straight" in m or "generic" in m)}
@@ -207,9 +211,9 @@ def assign_directions(light_moves, side="right"):
 def traffic_side_vote(lanes):
     """+1 if oncoming lanes near the ego lie to its left (right-hand traffic), -1 if to its right."""
     votes = []
-    for l in lanes:
-        pts = l["pts"]
-        if l["connector"]:
+    for lane in lanes:
+        pts = lane["pts"]
+        if lane["connector"]:
             continue
         near = pts[(np.abs(pts[:, 0]) < 20) & (np.abs(pts[:, 1]) < 15)]
         if len(near) >= 2 and abs(wrap_deg(heading(pts, at_end=False))) > 150:
@@ -232,9 +236,34 @@ def iter_info_files(root, split, data_dict=None):
         yield from sorted(glob.glob(os.path.join(root, split, "*", "info", "*.json")))
 
 
-def stats(records):
-    out = {d: collections.Counter(r["color"][d] for r in records) for d in DIRECTIONS}
-    return {d: dict(sorted(c.items())) for d, c in out.items()}
+def label_split(root, split, data_dict=None, traffic_side="right"):
+    """Every frame of an OpenLane-V2 split as a label record, with the ``kept`` flag of the benchmark; prints counts.
+
+    root: the subset folder (contains train/ and val/); data_dict: ``data_dict_subset_<X>.json``, the folder is scanned
+    when omitted. traffic_side "right": US rules everywhere, which reproduces Fig. 3 of Zou et al. (right turn ~97%
+    none even with the Singapore scenes); "auto": the rules mirrored where a segment drives on the left."""
+    paths = list(iter_info_files(root, split, data_dict))
+    records = [build_frame(read_json(p)) for p in paths if os.path.exists(p)]
+    votes = collections.Counter()
+    for r in records:
+        votes[r["segment_id"]] += r.pop("side_vote")
+    for r in records:
+        side = "left" if traffic_side == "auto" and votes[r["segment_id"]] < 0 else "right"
+        r.update(r.pop("by_side")[side], traffic_side=side)
+        r["kept"] = keep(r)
+
+    kept = [r for r in records if r["kept"]]
+    left_hand = len({r["segment_id"] for r in records if r["traffic_side"] == "left"})
+    unlit, conflicting = sum(r["n_relevant_lights"] == 0 for r in records), sum(bool(r["conflict"]) for r in records)
+    print(
+        f"{root} {split}: {len(records)} frames of {len(votes)} segments ({left_hand} in left-hand traffic), "
+        f"{len(kept)} kept; {unlit} without a relevant light, {conflicting} with a conflict, "
+        f"{len(paths) - len(records)} without annotation file",
+        flush=True,
+    )
+    for d in DIRECTIONS:
+        print(f"  {d:8s} {dict(sorted(collections.Counter(r['color'][d] for r in kept).items()))}")
+    return records
 
 
 def main():
@@ -243,42 +272,14 @@ def main():
     ap.add_argument("--split", default="train")
     ap.add_argument("--data-dict", help="data_dict_subset_A.json; scans the directory when omitted")
     ap.add_argument("--out", required=True, help="output .jsonl with all frames (kept flag included)")
-    # "right" reproduces the paper's Fig. 3 on subset A+B (right-turn ~97% none even with
-    # Singapore scenes); "auto" is the semantically correct variant for left-hand traffic.
-    ap.add_argument("--traffic-side", choices=("auto", "right"), default="right",
-                    help="right: US rules everywhere (paper); auto: detect left-hand traffic per segment and mirror the rules")
+    ap.add_argument(
+        "--traffic-side",
+        choices=("auto", "right"),
+        default="right",
+        help="right: US rules everywhere (Zou et al.); auto: detect left-hand traffic per segment and mirror the rules",
+    )
     args = ap.parse_args()
-
-    records, missing = [], 0
-    for path in iter_info_files(args.root, args.split, args.data_dict):
-        if not os.path.exists(path):
-            missing += 1
-            continue
-        with open(path) as f:
-            records.append(build_frame(json.load(f)))
-
-    seg_votes = collections.defaultdict(int)
-    for r in records:
-        seg_votes[r["segment_id"]] += r["side_vote"]
-    for r in records:
-        side = "left" if args.traffic_side == "auto" and seg_votes[r["segment_id"]] < 0 else "right"
-        r.update(r.pop("by_side")[side], traffic_side=side)
-        del r["side_vote"]
-        r["kept"] = keep(r)
-    n_left = len({r["segment_id"] for r in records if r["traffic_side"] == "left"})
-    print(f"segments={len(seg_votes)} left-hand-traffic segments={n_left}")
-
-    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    with open(args.out, "w") as f:
-        for r in records:
-            f.write(json.dumps(r) + "\n")
-
-    kept = [r for r in records if r["kept"]]
-    n_conflict = sum(bool(r["conflict"]) for r in records)
-    print(f"frames={len(records)} kept={len(kept)} no_relevant_light="
-          f"{sum(r['n_relevant_lights'] == 0 for r in records)} conflict={n_conflict} missing_info={missing}")
-    for d, c in stats(kept).items():
-        print(f"  {d:8s} {c}")
+    write_jsonl(args.out, label_split(args.root, args.split, args.data_dict, args.traffic_side))
 
 
 if __name__ == "__main__":

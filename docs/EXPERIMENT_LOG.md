@@ -1,13 +1,19 @@
 # Experiment log: maneuver-level traffic signal understanding
 
-This is the chronological research log of the project. Each experiment's question, data, arms, endpoints and
-decision rule were written down **before** any code or result for that experiment existed; results, deviations
-and amendments were added afterwards as dated entries, never by editing the design in place. Every number in it
-comes from the scripts named next to it.
+This is the chronological research log of the project. The entries that say so in their title or text fix an
+experiment's question, data, arms, endpoints and decision rule **before** any result of that experiment existed;
+results, deviations and amendments were added afterwards as dated entries, never by editing the design in place.
+Exploratory entries are marked as such. Every number in the log comes from the scripts named next to it.
+
+**What the Git history shows of this order.** The design was committed before the results for amendment 1 of the
+pictogram protocol, Exp 9, the publication protocol of R against M, Exp 12, the junction audit, the crop pass and
+Exp 13. For the pictogram oracle, Exp 5 to 8, 10 and 11 design and results entered the history in the same commit,
+so the dates written in the log are the only evidence.
 
 **Where the code is.** The scripts and modules named in this log (`tools/…`, `dtsu/picto_rules.py`, …) are those of
-git tag `pre-cleanup`. On 2026-11-20 the repository was reorganised around the main model R (last entry of this
-log); the current code is described in `README.md`, and its outputs were checked against the results below.
+git tag `pre-cleanup`. On 2026-11-20 the repository was reorganised around the main model R, and on 2026-12-22 the
+code was reviewed for publication (the entries of those dates); the current code is described in `README.md`, and
+its outputs were checked against the results below both times.
 
 The task follows Zou et al., *One Perception, All Maneuvers: Directional Traffic Signal Understanding for
 Maneuver-Level Signal Intent Prediction* (arXiv 2609.32316): from one front-camera image, predict for each ego
@@ -210,7 +216,7 @@ Color accuracy per direction (straight / left / right):
 | A+B | 0.891 / 0.902 / 0.975 | 0.916 / 0.930 / 0.952 | 0.824 / 0.810 / 0.964 |
 
 Findings:
-- **The cross-subset gap is large and roughly symmetric.** A→B loses 11.5 TSS points against B in-domain; B→A loses 7.8 against A in-domain. Moving to the other subset also doubles False-Go (A→B 0.29, B→A 0.33).
+- **The cross-subset gap is large and roughly symmetric.** A→B loses 11.5 TSS points against B in-domain; B→A loses 7.2 against A in-domain. Moving to the other subset also doubles False-Go (A→B 0.29, B→A 0.33).
 - **Mixing helps both subsets.** A+B matches A in-domain on A (+0.5 TSS) and beats B in-domain on B (+1.4), with the lowest False-Go on each, despite also having the fewest epochs (best at epoch 1).
 - **Zero-shot to Germany (D*_US) costs 8–15 TSS points.** The ranking is A+B (0.827) > B (0.782) > A (0.755). Data diversity matters more than any single source. Straight and left lose the most, while right is easy because it is almost always none.
 - **Tuning the threshold on DTLD barely helps.** It changes TSS by at most +0.001, so the drop is not a calibration problem.
@@ -1541,7 +1547,7 @@ DTLD test pictogram macro recall by lamp height:
 - **Segment 11049** (a single light on a pole and a horizontal light against a bright sky):
   - R reads a red circle but gives it a junction score of 0.18–0.47, where WF gives 0.79–0.93.
   - Where WF scores the horizontal light 0.43–0.56, R misses it.
-- **Lower thresholds** (exploratory, `r_thresholds.py` in the session scratchpad). R at 0.30 / 0.25 / 0.20 gives B val ΔFalse-Go +0.030 / +0.026 / +0.022 and A val −0.036 / −0.040 / −0.045. G2 on B val still fails, and the tune mean drops by at most 0.002.
+- **Lower thresholds** (exploratory, with a script that was not kept). R at 0.30 / 0.25 / 0.20 gives B val ΔFalse-Go +0.030 / +0.026 / +0.022 and A val −0.036 / −0.040 / −0.045. G2 on B val still fails, and the tune mean drops by at most 0.002.
 
 **Reading.**
 - 1280 helps pictograms on lamps of 15 px and more, helps yellow, and fixes WF's protected-left arrows on A val.
@@ -1558,7 +1564,7 @@ DTLD test pictogram macro recall by lamp height:
 
 **Question.** After one epoch, does 1536 read pictograms better than 1280, and better than 1024, with the same training budget?
 
-**Why one epoch.** Training at 1536 takes about 4.7 h per epoch, about 24 h for all five. The user asked for the first epoch only, then a comparison with WF and R.
+**Why one epoch.** Training at 1536 takes about 4.7 h per epoch, about 24 h for all five. The design therefore covers the first epoch only, then a comparison with WF and R.
 - On the selection metric, epoch 0 did **not** already separate R from WF. The tune means at epoch 0 were R 0.9249 and WF 0.9258. R pulled ahead from epoch 1 (0.9338 against 0.9306) and peaked at epoch 2.
 - So epoch 0 is compared with epoch 0, and R0 against WF0 on the test sets is reported too. It shows whether R's pictogram gain was already visible after one epoch.
 - If it was not, a null result for S says little about a full run.
@@ -1620,7 +1626,7 @@ Expected time: about 4.7 h of training, then 3–4 h of evaluation. The evaluati
 
 Full numbers are in `runs/exp11_eval/result.json`.
 
-**Continuation, against the pre-registered rule.** The user decided to resume S to the full 5-epoch schedule. This is a deviation from the decision rule and is reported as such: the 5-epoch result is exploratory, not a confirmatory test.
+**Continuation, against the pre-registered rule.** S was then resumed to the full 5-epoch schedule. This is a deviation from the decision rule and is reported as such: the 5-epoch result is exploratory, not a confirmatory test.
 - **Training:** `tools/run_exp11_resume.sh` resumes from the epoch-0 `last.ckpt`. A copy of it, with `metrics.csv` and `args.json`, is kept in `runs/exp11_S/epoch0_backup/`. The schedule, data and settings are unchanged.
 - **Evaluation:** `tools/eval_exp11.py --full` selects S over epochs 0–4 and threshold with the Exp 8 rule. It then compares S with R and WF at their selections (guards, attributes, P2, perception cells) and applies the Exp 10 rule to S − R. It writes `runs/exp11_eval_full/result.json`.
 - **Expected time:** about 19 h of training (4 epochs × 4.7 h), then about 3 h of evaluation.
@@ -1638,7 +1644,7 @@ Full numbers are in `runs/exp11_eval/result.json`.
 
 Because R0 − WF0 already showed the pictogram gain, the epoch-0 test was conclusive, not inconclusive. The pre-registered outcome stands: S stays at one epoch.
 
-**5-epoch continuation (exploratory, at the user's request; see the note above).**
+**5-epoch continuation (exploratory; see the note above).**
 
 *Run.*
 - **Resume attempt 1:** stopped at 16:36 on 2026-11-17, 7 minutes in. There was no traceback, and the launcher shell was gone too.
@@ -1715,7 +1721,7 @@ S follows R's curve: it peaks at epoch 2, then declines slightly.
 - R stays the selected model, and 1536 is the highest resolution tried.
 - Single seed, and the continuation was not pre-registered. So the B val gain and the A val False-Go loss are both candidates to recheck, not established effects.
 
-Results: `runs/exp11_eval/result.json` (epoch 0) and `runs/exp11_eval_full/result.json` (5 epochs). A comparison page of F8, WF, R and S on every set was published as an artifact on 2026-11-19.
+Results: `runs/exp11_eval/result.json` (epoch 0) and `runs/exp11_eval_full/result.json` (5 epochs).
 
 **AWSIM video, R and S (2026-11-19, qualitative, no labels).** The source of the earlier AWSIM videos (`AWSIM_only.mp4`, 924×1054, 60 fps, 7,076 frames) is no longer on disk. R and S were therefore run on a different AWSIM clip, `run_full_clean.mp4` (854×468, 30 fps, 5,560 frames). The counts below are not comparable with the J, F7 and F8 videos.
 
@@ -1956,7 +1962,7 @@ reads green: a False-Go that R does not make. The opposite case (R green, M red)
 
 **Seed queue paused (2026-11-22).** R seed 1 finished epoch 0 (10,751 s including validation, peak 9.09 GiB) and
 stopped at step 6,799 of epoch 1 at about 14:24, with no traceback in its log; the queue's shell was gone too, as in
-the Exp 11 resume attempts. The user then postponed the seed runs, so that the AWSIM/Autoware work and the other
+the Exp 11 resume attempts. The seed runs were then postponed, so that the AWSIM/Autoware work and the other
 thesis activities come first. Nothing was relaunched. When the seeds resume, `bash runs/seeds_queue.sh` continues
 R seed 1 from the end-of-epoch-0 `last.ckpt` with unchanged settings. The protocol above is unchanged; no seed
 result exists yet.
@@ -2065,7 +2071,7 @@ in the Lanelet2 map, the maneuver of the ego lane, the temporal filter, `shadow`
 Its inference repeats `deploy/reference_infer.py` step by step (same Pillow resize, class orders and rule), and
 R's `model_config.json` has the keys it reads.
 - The node is now versioned in `deploy/autoware/`, with R's ONNX (`r_1280_opset17.onnx`), threshold 0.35 and no U-turn
-  output. The delivery folder `E:\Autoware_TL_Maneuver_R` adds the model, R's 7 golden frames and the offline wheels.
+  output. The delivery folder adds the model, R's 7 golden frames and the offline wheels.
 - Checked on Windows: the self test gives the expected maneuvers on all 7 golden frames (onnxruntime 1.23 CPU in
   `.venv`), and the 5 logic tests of the package pass. Not checked: anything on ROS 2, Autoware or AWSIM.
 - Fixed before any simulator run: threshold 0.35, junction rule, filter defaults (green after 3 frames), and a
@@ -2081,8 +2087,8 @@ R's `model_config.json` has the keys it reads.
 
 **What the paper and the thesis present.** One comparison (R against M, three seeds each) and one ablation table:
 M → F7 → F8 → W → WF → R, with S (1536 px) as the resolution not chosen. Not presented: the post-hoc logit
-adjustment of Exp 9 (LA, the user's decision: it is not a training intervention and its selection collapsed to τ = 0,
-so it adds nothing to the question of the table). It stays in this log as run; the thesis chapters 1, 4 and 7 no
+adjustment of Exp 9 (LA: it is not a training intervention and its selection collapsed to τ = 0, so it adds nothing to
+the question of the table). It stays in this log as run; the thesis chapters 1, 4 and 7 no
 longer describe it.
 
 **Repository changes (no training, no new numbers for the published rows).**
@@ -2100,7 +2106,7 @@ longer describe it.
   with the topology mask and over four maneuvers (Exp 7).
 - Removed: `deploy/autoware/` (the F8 ROS 2 node and its reduced protocol `KPI.md`). The closed-loop benchmark of the
   thesis (chapter 6) used another node on the test machine, so no reported result came from it. It remains in the git
-  history (commit 51e6fad) and in `E:\Autoware_TL_Maneuver_R`.
+  history (commit 51e6fad).
 - `pyproject.toml` (package, ruff, pytest), a CI workflow running ruff and the unit tests on CPU, import order fixed by
   ruff. No change to any computation.
 
@@ -2664,7 +2670,7 @@ number fixed beforehand), largest loss difference in units of the old tolerance:
 In float32 the A100 and the RTX 5070 agree to a median of 0.06 % (R), 0.21 % (M) and 0.05 % (R seed 1 resumed) per
 component.
 
-**New criterion** (decided by the user after the A100 result, before the L4 was checked): the position embedding may
+**New criterion** (decided after the A100 result, before the L4 was checked): the position embedding may
 differ by at most 1e-6 relative, every other tensor is still compared bit for bit; the largest loss difference may not
 exceed the largest of the 8 perturbed runs. **Its limit:** the loss test is coarse. With one draw each for M and
 R seed 1 resumed, it detects a 1e-2 perturbation of the parameters (12.4 and 27.3 units) but not 1e-3 or 1e-4. The
@@ -2825,6 +2831,7 @@ training target and not M's, so it supports no claim.
 **Note on the sd of the out-of-domain AP.** `R_vs_M_ood.json` stores the population sd over the three runs (ddof 0), which
 is what the entry of 2026-12-17 shows; every other file uses the sample sd (ddof 1). The thesis and paper tables
 (`scripts/make_latex_tables.py`) recompute it with ddof 1 from the stored runs, e.g. LISA day R 0.011 instead of 0.009.
+Since 2026-12-22 the file stores the sample sd as well (entry of that date).
 
 ## The pictogram oracle over three maneuvers (2026-12-18, no training, no new label)
 
@@ -2921,11 +2928,11 @@ Files: `results/ablation_recipe/F0.json`, `F0_vs_M.json`, `F7_vs_F0.json`, `R_vs
 
 ## AWSIM arms G and H: R fine-tuned on synthetic Japanese traffic lights (run 2026-12-03 and 05 on the Autoware machine, recorded here 2026-12-21)
 
-Done and analysed on the Autoware machine, outside this repository; recorded here from its report
-(`~/autoware_setup/tl_benchmark`: `PROTOCOL.md` amendments 13-14, `RESULTS_D.md` sections "Arm G" and "Arm H",
+Done and analysed on the Autoware machine, outside this repository; recorded here from the report of the closed-loop
+benchmark (its `PROTOCOL.md`, amendments 13-14, its `RESULTS_D.md`, sections "Arm G" and "Arm H", and
 `runs/main_AFGH_report.json`). The thesis, chapter 6, section "Fine-tuning on synthetic Japanese traffic lights",
 has the full account.
-- **Diagnosis on D and F (26/11, descriptive).** In about 9 of 10 frames where the oracle says red and R publishes
+- **Diagnosis on D and F (2026-11-26, descriptive).** In about 9 of 10 frames where the oracle says red and R publishes
   green, the deciding light is a nearby vertical Japanese pedestrian lantern with its green figure, read as a green
   circle (median p(circle) 0.98, p(other) never 0.1). Far vehicle lanterns are horizontal and rarely detected (9 of
   366 detections in the frames of the 59 violations are horizontal boxes).
@@ -2939,5 +2946,46 @@ has the full account.
   0/96, False-Go 0.008, False-Stop 0.068, accuracy 0.971 (A 0.987), no stall, no missed green, route time equal to A.
   Not non-inferior only on accuracy: H - A = -0.016 [-0.021, -0.011]. Generator v3 was designed after looking at G's
   test frames, so H is not a blind test.
-- Delivered models (09/12): `base` = R (0.35) and `japan` = H's model (0.30). CARLA: protocol pre-registered,
+- Delivered models (2026-12-09): `base` = R (0.35) and `japan` = H's model (0.30). CARLA: protocol pre-registered,
   pilot runs only.
+
+## Code review before publication (2026-12-22, no training)
+
+The repository was reviewed as the public companion of the thesis and the paper. Nothing was trained, and no label,
+split, selection, result or claim changed.
+
+**Code.** What several scripts repeated is now in the package: boxes and suppression (`dtsu/boxes.py`), command-line
+options and the list of published runs (`dtsu/cli.py`), training sets in COCO layout (`dtsu/coco.py`), single images
+(`dtsu/predictor.py`), the result files behind tables and figures (`dtsu/results.py`). `dtsu` is an installable package.
+The code is formatted and linted with ruff; CI runs it with the unit tests (128, 90 before), which now also check that
+the tables of `docs/RESULTS.md` are those the scripts write. A run evaluated without a reference is no longer
+bootstrapped against itself, since its differences are zero by construction.
+
+**Documents.** `README.md` is an overview; results, commands and dataset terms are in `docs/RESULTS.md`,
+`docs/REPRODUCING.md` and `DATA_LICENSES.md`. The example images no longer show DTLD, whose terms do not allow its
+images to be passed on. In them, what a model reads on a light at the top edge of a crop is now written below the light
+instead of outside the picture, and `--text-scale` draws the same sheets with text that can be read in print. The diary
+of the exchange with the Autoware machine (`docs/AWSIM_SYNC.md`) was removed. In this log, personal paths and working
+notes were taken out, and one number of the OpenLane-V2 results was corrected (B→A loses 7.2 TSS points, 0.8995 −
+0.8273, not 7.8).
+
+**Checks that the new code reproduces the old one.** Old and new code were run on the same data; no model was
+retrained, so for the training only its start was compared.
+- **Evaluation.** From the cached detections, every value is equal in `R.json`, `M.json`, `F0_vs_M.json`,
+  `F8F_vs_F8.json`, the comparisons of R and M over three runs (in domain, over four maneuvers, by maneuver, causes of
+  the False-Go), the oracles, the audit and the errors by distance. For the two ablation files the published epoch and
+  threshold were passed on, so their selection was not repeated. The crop pass differs only in the measured latency.
+- **Out of domain.** The six `*_ood.json` files were written again. Every value they had is unchanged, except `AP_std`,
+  which now divides by n − 1 like every other file (note of 2026-12-18). The ablation files name their models instead
+  of calling them R and M. New is `mean_ood_AP_by_dataset`, the mean with one weight per dataset instead of one per
+  cell: R 0.820, M 0.690, +0.130 [+0.109, +0.145].
+- **Labels and training sets.** The label files hold the same labels. M's training set is byte-identical; R's has the
+  same 85,991 images and 281,254 annotations.
+- **Training.** The fingerprints of `colab/probe.py` on `scripts/train.py`, for R and M, equal those of the seed runs
+  (`colab/reference/`): initial parameters, input pipeline and losses.
+- **Inference and export.** Detections on the GPU, example images (before the text was moved, see above), the ONNX
+  network and its golden outputs are identical, and so are the per-frame records of the annotated videos and the
+  comparison of two videos. In a video a box can sit one pixel apart: its coordinates are no longer rounded to one
+  decimal before they are drawn.
+- **Texts.** The LaTeX tables of the thesis and the paper are byte-identical; their plots differ in the date stored in
+  the PDF only.

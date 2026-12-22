@@ -23,7 +23,9 @@ losses that differ only by the GPU's floating-point arithmetic.
     python colab/probe.py --script <code>/scripts/train.py --out probe_R.json -- \
         --dataset-dir data/train_full --out-dir <tmp> ... --seed 1
 """
+
 import argparse
+import contextlib
 import hashlib
 import importlib.metadata
 import json
@@ -80,7 +82,8 @@ def tree_hash(root):
             if f.endswith(".py"):
                 p = os.path.join(dirpath, f)
                 h.update(os.path.relpath(p, root).replace(os.sep, "/").encode())
-                h.update(open(p, "rb").read().replace(b"\r\n", b"\n"))
+                with open(p, "rb") as source:
+                    h.update(source.read().replace(b"\r\n", b"\n"))
     return h.hexdigest()
 
 
@@ -88,10 +91,15 @@ def environment():
     import rfdetr
 
     return {
-        "python": platform.python_version(), "platform": platform.platform(),
+        "python": platform.python_version(),
+        "platform": platform.platform(),
         "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
-        "torch": torch.__version__, "cuda": torch.version.cuda, "cudnn": torch.backends.cudnn.version(),
-        "packages": {d.metadata["Name"].lower().replace("_", "-"): d.version for d in importlib.metadata.distributions()},
+        "torch": torch.__version__,
+        "cuda": torch.version.cuda,
+        "cudnn": torch.backends.cudnn.version(),
+        "packages": {
+            d.metadata["Name"].lower().replace("_", "-"): d.version for d in importlib.metadata.distributions()
+        },
         "rfdetr_sources": tree_hash(os.path.dirname(rfdetr.__file__)),
     }
 
@@ -115,8 +123,14 @@ def position_embedding(model):
     rng = np.random.RandomState(0)
     group = ".".join(key.split(".")[:2])
     rest = [(k, sd[k]) for k in sorted(sd) if ".".join(k.split(".")[:2]) == group and k != key]
-    return {"group": group, "rest": tensor_hash(rest), "norm": float(np.sqrt((v * v).sum())),
-            "projections": [round(float(((rng.randint(0, 2, v.size) * 2 - 1) * v).sum()), 10) for _ in range(N_PROJECTIONS)]}
+    return {
+        "group": group,
+        "rest": tensor_hash(rest),
+        "norm": float(np.sqrt((v * v).sum())),
+        "projections": [
+            round(float(((rng.randint(0, 2, v.size) * 2 - 1) * v).sum()), 10) for _ in range(N_PROJECTIONS)
+        ],
+    }
 
 
 def perturb(model, eps, seed):
@@ -152,11 +166,15 @@ def pipeline_and_loss(trainer, pl_module):
     losses = []
     with torch.no_grad():
         for b in range(0, N_IMAGES, BATCH):
-            batch = dm._collate_fn_train(items[b:b + BATCH])
+            batch = dm._collate_fn_train(items[b : b + BATCH])
             batch = dm.on_after_batch_transfer(dm.transfer_batch_to_device(batch, pl_module.device, 0), 0)
             # the training precision (bf16 autocast), and float32 as the scale of rounding differences
-            losses.append({"train": loss(batch, trainer.precision_plugin.forward_context()),
-                           "fp32": loss(batch, torch.autocast(pl_module.device.type, enabled=False))})
+            losses.append(
+                {
+                    "train": loss(batch, trainer.precision_plugin.forward_context()),
+                    "fp32": loss(batch, torch.autocast(pl_module.device.type, enabled=False)),
+                }
+            )
     return {"len": len(ds), "images": hashes}, losses
 
 
@@ -169,7 +187,7 @@ def main():
     ap.add_argument("--perturb", type=float, default=0.0, help="relative size of the parameter perturbation")
     ap.add_argument("--perturb-seed", type=int, default=0)
     args = ap.parse_args(argv[:split])
-    train_args = argv[split + 1:]
+    train_args = argv[split + 1 :]
 
     from pytorch_lightning import Callback
 
@@ -197,18 +215,20 @@ def main():
     training.build_trainer = build_trainer_with_probe  # the training script wraps this one with its own callbacks
     sys.argv = [args.script, *train_args]
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(args.script))))
-    try:
+    with contextlib.suppress(ProbeDone):
         runpy.run_path(args.script, run_name="__main__")
-    except ProbeDone:
-        pass
     if "losses" not in record:
         sys.exit("probe: training ended before it started")
     out_dir = train_args[train_args.index("--out-dir") + 1]
-    record["args_json"] = json.load(open(os.path.join(out_dir, "args.json"), encoding="utf-8"))
+    with open(os.path.join(out_dir, "args.json"), encoding="utf-8") as f:
+        record["args_json"] = json.load(f)
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(record, f, indent=1)
-    print(f"probe: {record['environment']['gpu']}, structure {record['structure'][:12]}, "
-          f"losses {[round(x['train']['total'], 4) for x in record['losses']]} -> {args.out}", flush=True)
+    print(
+        f"probe: {record['environment']['gpu']}, structure {record['structure'][:12]}, "
+        f"losses {[round(x['train']['total'], 4) for x in record['losses']]} -> {args.out}",
+        flush=True,
+    )
     os._exit(0)  # dataloader workers of the interrupted fit would otherwise keep the process alive
 
 

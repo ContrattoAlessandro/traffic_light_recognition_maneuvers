@@ -7,6 +7,7 @@ machine with another arithmetic may show; colab/compare.py requires a Colab sess
 
     python colab/rounding.py --code-r <R's code at 963205d> --code-m <M's code at pre-cleanup> --work <tmp>
 """
+
 import argparse
 import json
 import os
@@ -14,6 +15,7 @@ import subprocess
 import sys
 
 from compare import fresh_factorized, loss_differences
+from package import read_json
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REFERENCE = os.path.join(REPO, "colab", "reference")
@@ -26,23 +28,25 @@ def main():
         ap.add_argument(a, required=True)
     args = ap.parse_args()
     os.makedirs(args.work, exist_ok=True)
-    scripts = {"R": os.path.join(args.code_r, "scripts", "train.py"), "M": os.path.join(args.code_m, "tools", "train_rfdetr.py")}
+    scripts = {
+        "R": os.path.join(args.code_r, "scripts", "train.py"),
+        "M": os.path.join(args.code_m, "tools", "train_rfdetr.py"),
+    }
     out = {}
     for name in ("R", "M", "R1resume"):
-        with open(os.path.join(REFERENCE, f"{name}.json"), encoding="utf-8") as f:
-            ref = json.load(f)
+        ref = read_json(os.path.join(REFERENCE, f"{name}.json"))
         train_args = list(ref["train_args"])
         train_args[train_args.index("--out-dir") + 1] = os.path.join(args.work, f"run_{name}")
         worst = []
         for seed in range(DRAWS + 1):  # 0: unchanged
             path = os.path.join(args.work, f"{name}_{seed}.json")
             if not os.path.exists(path):
+                command = [sys.executable, "-W", "ignore", os.path.join(REPO, "colab", "probe.py")]
+                command += ["--script", scripts[name[0]], "--out", path]
+                command += ["--perturb", str(EPS if seed else 0), "--perturb-seed", str(seed), "--", *train_args]
                 with open(path[:-5] + ".log", "w", encoding="utf-8") as log:
-                    subprocess.run([sys.executable, "-W", "ignore", os.path.join(REPO, "colab", "probe.py"), "--script",
-                                    scripts[name[0]], "--out", path, "--perturb", str(EPS if seed else 0), "--perturb-seed",
-                                    str(seed), "--", *train_args], cwd=REPO, stdout=log, stderr=log, check=True)
-            with open(path, encoding="utf-8") as f:
-                new = json.load(f)
+                    subprocess.run(command, cwd=REPO, stdout=log, stderr=log, check=True)
+            new = read_json(path)
             largest = max(d[4] for d in loss_differences(ref, new))
             if seed:
                 worst.append(round(largest, 4))
@@ -50,7 +54,9 @@ def main():
                 fresh = ("class_embed.attrs",) if fresh_factorized(ref) else ()
                 same = all(new["parameters"][g] == h for g, h in ref["parameters"].items() if g not in fresh)
                 if not same or new["pipeline"] != ref["pipeline"] or largest > 0:
-                    sys.exit(f"{name}: the unchanged probe does not reproduce the reference (largest loss difference {largest})")
+                    sys.exit(
+                        f"{name}: the unchanged probe does not reproduce the reference (loss difference {largest})"
+                    )
                 position = new["position_embedding"]
             print(f"{name} draw {seed}: largest loss difference {largest:.2f} x its tolerance", flush=True)
         out[name] = {"perturbation": EPS, "largest_loss_differences": worst, "position_embedding": position}

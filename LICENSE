@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----------------------------------------------------------------------------
-The MIT license covers the code only. The label files under annotations/ and
-splits/, and any released model weights, are derived from OpenLane-V2, DTLD,
-ATLAS and BDD100K, and follow the terms of those datasets: they are provided
-for non-commercial research use only (OpenLane-V2: CC BY-NC-SA 4.0). See
-README.md, section "Licenses".

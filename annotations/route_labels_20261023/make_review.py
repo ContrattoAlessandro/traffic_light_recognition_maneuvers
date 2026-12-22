@@ -1,85 +1,121 @@
-"""Build a self-contained HTML page to review inferred routes, one session per screen.
+"""Build the HTML page on which the inferred routes are reviewed, one session per screen (README.md).
 
-Only sessions where the route changes at least one frame's RR/RG/NoR label are
-included by default (`--all` for every session), ordered conflict > low > medium > high.
-The page reads images from ../DTLD_jpg/<split>/ relative to its own location, so
-it is written next to the route labels under datasets/DTLD_route/ (not in Git).
+By default it holds the sessions where the route changes the label of at least one frame (``--all``: every session), the
+least certain first. The page loads the images from ../DTLD_jpg/<split>/, so it is written next to the route labels.
 
-  python experiments/route_labels_20261023/make_review.py
-  then open datasets/DTLD_route/review.html in a browser
+    python annotations/route_labels_20261023/make_review.py
+    then open datasets/DTLD_route/review.html in a browser
 """
 
-from __future__ import annotations
-
 import argparse
-import collections
 import json
-import sys
+import os
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from route_labels import REPO, ROUTES, seq_of, stem, vehicle_group  # noqa: E402
+from route_labels import ROUTES, is_relevant, read_sessions, stem, vehicle_group
 
-PICS = ["circle", "arrow_left", "arrow_straight", "arrow_right", "arrow_straight_left",
-        "pedestrian", "bicycle", "pedestrian_bicycle", "tram", "unknown"]
+from dtsu.jsonio import read_json
+from dtsu.paths import DATASETS
+
+PICTOGRAMS = [
+    "circle",
+    "arrow_left",
+    "arrow_straight",
+    "arrow_right",
+    "arrow_straight_left",
+    "pedestrian",
+    "bicycle",
+    "pedestrian_bicycle",
+    "tram",
+    "unknown",
+]
 STATES = ["red", "yellow", "red_yellow", "green", "off", "unknown"]
-CONF_ORDER = {"conflict": 0, "low": 1, "medium": 2, "high": 3, "manual": 4}
+CONFIDENCE = {"conflict": 0, "low": 1, "medium": 2, "high": 3, "manual": 4}
+NEXT_FRAMES = 8  # frames shown of the session that follows
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--labels", type=Path, default=REPO / "datasets/DTLD/v2.0")
-    ap.add_argument("--routes", type=Path, default=REPO / "datasets/DTLD_route")
-    ap.add_argument("--all", action="store_true", help="include sessions where the route does not change any label")
+def position(frame):
+    return [frame["latitude"], frame["longitude"]]
+
+
+def frame_entry(frame, record):
+    """One frame as the page reads it: its lamps, and the relevant ones under every route."""
+    group = {x["unique_id"] for lamps in vehicle_group(frame["labels"]) for x in lamps}
+    boxes = [
+        [
+            x["x"],
+            x["y"],
+            x["w"],
+            x["h"],
+            PICTOGRAMS.index(x["attributes"]["pictogram"]),
+            STATES.index(x["attributes"]["state"]),
+            int(is_relevant(x)),
+            int(x["attributes"]["direction"] == "front"),
+            x["unique_id"],
+            int(x["unique_id"] in group),
+        ]
+        for x in frame["labels"]
+    ]
+    by_route = {r: c and [c["cls"], c["rel_ids"]] for r in ROUTES for c in [record["counterfactual"][r]]}
+    return {
+        "stem": stem(frame["image_path"]),
+        "ll": position(frame),
+        "v": round(frame["velocity"], 1),
+        "b": boxes,
+        "cls": record["orig_cls"],
+        "cf": by_route,
+        "m": int(record["route_matters"]),
+        "ok": record["rule_ok"],
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument(
+        "--labels", default=os.path.join(DATASETS, "DTLD", "v2.0"), help="folder of DTLD_train.json and DTLD_test.json"
+    )
+    ap.add_argument("--routes", default=os.path.join(DATASETS, "DTLD_route"), help="folder written by route_labels.py")
+    ap.add_argument("--all", action="store_true", help="include the sessions where the route changes no label")
     args = ap.parse_args()
 
-    frames_rt = json.load(open(args.routes / "route_frames.json"))["frames"]
-    sess_rt = json.load(open(args.routes / "route_sessions.json"))["sessions"]
-    sessions = collections.defaultdict(list)
-    for split in ("train", "test"):
-        for im in json.load(open(args.labels / f"DTLD_{split}.json"))["images"]:
-            sessions[seq_of(im["image_path"])].append(im)
-    for v in sessions.values():
-        v.sort(key=lambda f: f["time_stamp"])
+    records = read_json(os.path.join(args.routes, "route_frames.json"))["frames"]
+    routes = read_json(os.path.join(args.routes, "route_sessions.json"))["sessions"]
+    sessions, _ = read_sessions(args.labels)
 
-    keep = [s for s, v in sess_rt.items() if args.all or v["frames_route_matters"] > 0]
-    keep.sort(key=lambda s: (CONF_ORDER[sess_rt[s]["confidence"]], -sess_rt[s]["frames_route_matters"], s))
+    def order(session):
+        return CONFIDENCE[routes[session]["confidence"]], -routes[session]["frames_route_matters"], session
 
-    out = []
-    for s in keep:
-        meta = sess_rt[s]
-        frames = []
-        for f in sessions[s]:
-            rel, nrel = vehicle_group(f["labels"])
-            group = {l["unique_id"] for l in rel + nrel}
-            rt = frames_rt[stem(f["image_path"])]
-            boxes = [[l["x"], l["y"], l["w"], l["h"],
-                      PICS.index(l["attributes"]["pictogram"]), STATES.index(l["attributes"]["state"]),
-                      int(l["attributes"]["relevance"] == "relevant"), int(l["attributes"]["direction"] == "front"),
-                      l["unique_id"], int(l["unique_id"] in group)] for l in f["labels"]]
-            cf = {r: (None if rt["counterfactual"][r] is None else [rt["counterfactual"][r]["cls"], rt["counterfactual"][r]["rel_ids"]])
-                  for r in ROUTES}
-            frames.append({"stem": stem(f["image_path"]), "ll": [f["latitude"], f["longitude"]], "v": round(f["velocity"], 1),
-                           "b": boxes, "cls": rt["orig_cls"], "cf": cf, "m": int(rt["route_matters"]),
-                           "ok": rt["rule_ok"]})
-        nxt = meta["next_session"]
-        nxt_frames = sessions.get(nxt, [])[:8] if nxt else []
-        out.append({
-            "id": s, "split": meta["split"], "route": meta["route"], "conf": meta["confidence"],
-            "allowed": meta["pictogram_allowed"], "excl": meta["pictogram_exclusions"],
-            "informative": meta["pictogram_informative_frames"],
-            "gps": meta["gps_route"], "turn": meta["gps_turn_deg"],
-            "frames": frames,
-            "next": None if not nxt_frames else {
-                "id": nxt, "split": sess_rt[nxt]["split"], "stems": [stem(f["image_path"]) for f in nxt_frames],
-                "ll": [[f["latitude"], f["longitude"]] for f in nxt_frames]},
-        })
+    entries = []
+    for session in sorted((s for s, r in routes.items() if args.all or r["frames_route_matters"] > 0), key=order):
+        r = routes[session]
+        following = sessions[r["next_session"]][:NEXT_FRAMES] if r["next_session"] else None
+        entries.append(
+            {
+                "id": session,
+                "split": r["split"],
+                "route": r["route"],
+                "conf": r["confidence"],
+                "allowed": r["pictogram_allowed"],
+                "excl": r["pictogram_exclusions"],
+                "informative": r["pictogram_informative_frames"],
+                "gps": r["gps_route"],
+                "turn": r["gps_turn_deg"],
+                "frames": [frame_entry(f, records[stem(f["image_path"])]) for f in sessions[session]],
+                "next": following
+                and {
+                    "id": r["next_session"],
+                    "split": routes[r["next_session"]]["split"],
+                    "stems": [stem(f["image_path"]) for f in following],
+                    "ll": [position(f) for f in following],
+                },
+            }
+        )
 
-    data = json.dumps({"pics": PICS, "states": STATES, "sessions": out}, separators=(",", ":"))
-    html = (Path(__file__).parent / "review_template.html").read_text(encoding="utf-8").replace("/*__DATA__*/null", data)
-    path = args.routes / "review.html"
-    path.write_text(html, encoding="utf-8")
-    print(f"wrote {path} ({len(out)} sessions, {path.stat().st_size / 1e6:.1f} MB)")
+    data = json.dumps({"pics": PICTOGRAMS, "states": STATES, "sessions": entries}, separators=(",", ":"))
+    template = Path(__file__).with_name("review_template.html").read_text(encoding="utf-8")
+    page = Path(args.routes) / "review.html"
+    page.write_text(template.replace("/*__DATA__*/null", data), encoding="utf-8")
+    print(f"wrote {page} ({len(entries)} sessions, {page.stat().st_size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":

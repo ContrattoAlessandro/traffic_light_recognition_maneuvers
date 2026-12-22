@@ -8,6 +8,7 @@ indices into ``dtsu.PASS``.
 - False-Go = #(label stop, prediction go) / #(label stop); False-Stop = #(label go, prediction stop) / #(label go),
   both pooled over maneuvers.
 """
+
 import numpy as np
 
 from . import PASS

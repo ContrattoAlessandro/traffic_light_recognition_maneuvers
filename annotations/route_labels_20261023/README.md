@@ -1,66 +1,62 @@
-# Planned-route labels for DTLD (2026-10-23)
+# Planned routes of the DTLD sessions (2026-10-23)
 
-DTLD marks a lamp `relevant` when it serves the vehicle's planned route, but the
-route itself is not annotated. This experiment infers the route per session and
-derives counterfactual relevance for the other routes (left / straight / right),
-as groundwork for an intent-conditioned relevance ablation.
+DTLD marks a lamp `relevant` when it serves the route the vehicle drives, but the route itself is not annotated. The
+scripts of this folder infer it for every session, and a manual review confirms or corrects it.
 
-## Cues
+**What the repository uses of it.** For the reviewed route, the rule of German intersections must give back the lamps
+the annotators marked. The frames where it does not (`rule_ok` false after the review: 484 of train, 217 of test) are
+listed in [`splits/dtld_route_review.json`](../../splits/dtld_route_review.json), and the route labels of the baseline M
+([`dtsu/labels_dtld.py`](../../dtsu/labels_dtld.py)) leave them out as label quality control.
 
-- **Pictograms.** A relevant arrow names the route; a comparable-size
-  (h ≥ 0.6 × median relevant h) front-facing non-relevant arrow excludes its route.
-  Votes are pooled over the session (one session = one intersection approach);
-  a route is excluded if more than 20% of informative frames exclude it.
-- **GPS.** Approach bearing over the last ~40 m vs. bearing from the last frame to
-  the first frame of the next session in the same route folder. Used only when the
-  gap is ≤ 20 s and ≤ 150 m. |turn| ≤ 25° → straight, 45–150° → left/right.
+## How the route is inferred
 
-Confidence: `high` = pictograms give one route and GPS agrees; `medium` = one cue
-decides; `low` = no cue narrows it to one route (defaults to straight);
-`conflict` = the cues disagree, or the pictogram votes contradict each other.
+- **Pictograms.** A relevant arrow names the route. A front-facing arrow that is not relevant and of comparable size
+  (at least 0.6 times the median height of the relevant lamps) excludes its route. The votes are pooled over the session
+  (one session is one approach to an intersection); a route is excluded when more than 20% of the informative frames
+  exclude it.
+- **GPS.** The heading over the last 40 m or so of a session against the direction from its last frame to the first
+  frame of the next session in the same folder, used only when the gap is at most 20 s and 150 m. A turn of up to 25°
+  means straight, one of 45° to 150° left or right.
 
-## Counterfactual rule
+The confidence is `high` when the pictograms give one route and GPS agrees, `medium` when one cue decides, `low` when
+none narrows it to one route (straight is then assumed), and `conflict` when the cues disagree or the pictogram votes
+contradict each other.
 
-For route r: lamps whose arrow serves r are relevant. If the annotator used one of
-those arrows, circles keep their annotation (DTLD often marks arrow + circle).
-If r has its own head that the annotator did not use, the circles serve another
-route and become non-relevant. With no arrow for r, the circles serve it.
-Relevant lamps outside the front-facing vehicle group (pedestrian, unknown
-pictogram, …) keep their annotation. Applied to the inferred route, the rule
-reproduces the annotator's relevant set in 26,867 / 26,940 train frames and
-11,871 / 11,899 test frames where it applies (`rule_ok`).
+## The rule for the other routes
 
-## Results (current heuristics)
+For every route of a frame, the relevant lamps are derived again:
+- lamps whose arrow serves the route are relevant; if the annotator used one of them, the circles keep their annotation
+  (DTLD often marks an arrow and a circle together);
+- if the route has its own arrow and the annotator did not use it, the circles serve another route;
+- without an arrow for the route, the circles serve it;
+- relevant lamps outside the front-facing vehicle signals (pedestrian, unknown pictogram) keep their annotation.
 
-| | Train | Test |
+Applied to the inferred route, before the review, the rule gives back the annotated lamps in 26,867 of 26,940 train
+frames and 11,871 of 11,899 test frames where it applies.
+
+| Before the review | Train | Test |
 |:--|--:|--:|
 | Sessions | 1,478 | 632 |
-| Sessions where the route changes ≥1 frame's label | 336 | 159 |
+| Sessions where the route changes the label of at least one frame | 336 | 159 |
 | Frames where the route changes the label | 3,767 | 1,722 |
-| Pictogram vs GPS agreement (both available) | 70 / 88 | 38 / 45 |
+| Pictograms and GPS agree, of the sessions where both decide | 70 / 88 | 38 / 45 |
 
-Only the 495 sessions where the route matters need review; the others are
-label-invariant to the route.
+Only the 495 sessions where the route matters were reviewed.
 
 ## Files
 
-- `route_labels.py` → `datasets/DTLD_route/route_frames.json` (per frame: route,
-  confidence, `rule_ok`, `route_matters`, counterfactual relevant ids and class per
-  route) and `route_sessions.json` (per session: cues and decision).
-- `make_review.py` + `review_template.html` → `datasets/DTLD_route/review.html`,
-  a self-contained review page (images load from `../DTLD_jpg/`). Generated
-  outputs stay under the git-ignored `datasets/`.
+| File | Contents |
+|---|---|
+| `route_labels.py` | writes `datasets/DTLD_route/route_frames.json` (per frame: route, confidence, `rule_ok`, the relevant lamps of every route) and `route_sessions.json` (per session: cues and decision) |
+| `make_review.py`, `review_template.html` | build the review page `datasets/DTLD_route/review.html`; it loads the images from `datasets/DTLD_jpg/` |
+| `route_review_export.json` | the review, as exported from that page |
 
-## Review loop
-
-```sh
-python experiments/route_labels_20261023/route_labels.py
-python experiments/route_labels_20261023/make_review.py
-# open datasets/DTLD_route/review.html, review, "Export reviews"
-python experiments/route_labels_20261023/route_labels.py --overrides route_review_export.json
+```bash
+python annotations/route_labels_20261023/route_labels.py        # infer the routes
+python annotations/route_labels_20261023/make_review.py         # build the page, review the sessions, export
+python annotations/route_labels_20261023/route_labels.py \
+    --overrides annotations/route_labels_20261023/route_review_export.json    # apply the review
 ```
 
-If the browser blocks local images, serve the folder:
-`python -m http.server 8765 --directory datasets` → http://127.0.0.1:8765/DTLD_route/review.html.
-Reviews autosave in the browser; export regularly. Sessions are ordered
-conflict → low → medium → high.
+If the browser blocks local images, serve the folder with `python -m http.server 8765 --directory datasets` and open
+<http://127.0.0.1:8765/DTLD_route/review.html>.

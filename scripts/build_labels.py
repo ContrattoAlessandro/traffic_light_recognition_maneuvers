@@ -8,18 +8,24 @@
 3. For the baseline M: DTLD route labels under German rules and D*_US, the same frames under the OpenLane-V2 protocol
    (``dtsu.labels_dtld``), with the same fit / tune / test split.
 
-Usage (from the repository root): python scripts/build_labels.py [--skip-openlane] [--skip-dtld]
+Usage: python scripts/build_labels.py [--skip-openlane] [--skip-dtld] [--skip-dtld-routes]
 """
-import argparse
-import json
-import os
-import subprocess
-import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from dtsu import labels_dtld, sources  # noqa: E402
-from dtsu.jsonio import read_json, write_jsonl  # noqa: E402
-from dtsu.paths import LABELS, OPENLANE, SPLITS  # noqa: E402
+import argparse
+import os
+
+from dtsu import labels_dtld, sources
+from dtsu.jsonio import read_json, write_jsonl
+from dtsu.labels import label_split
+from dtsu.paths import LABELS, OPENLANE, SPLITS
+
+
+def by_segment(records, tune):
+    """The records of the official train split -> {"fit": training, "tune": model selection}, by segment or session."""
+    return {
+        "fit": [r for r in records if r["segment_id"] not in tune],
+        "tune": [r for r in records if r["segment_id"] in tune],
+    }
 
 
 def openlane():
@@ -27,52 +33,52 @@ def openlane():
     for s in ("A", "B"):
         root = os.path.join(OPENLANE, f"subset_{s}")
         data_dict = os.path.join(root, f"data_dict_subset_{s}.json")
-        for split in ("train", "val"):
-            out = os.path.join(LABELS, f"subset_{s}_{split}.jsonl")
-            cmd = [sys.executable, "-m", "dtsu.labels", "--root", root, "--split", split, "--out", out]
-            if os.path.exists(data_dict):
-                cmd += ["--data-dict", data_dict]
-            print(" ".join(cmd), flush=True)
-            subprocess.run(cmd, check=True)
-        held = set(tune[f"subset_{s}"])
-        lines = open(os.path.join(LABELS, f"subset_{s}_train.jsonl")).read().splitlines()
-        with open(os.path.join(LABELS, f"subset_{s}_train_fit.jsonl"), "w") as f_fit, \
-                open(os.path.join(LABELS, f"subset_{s}_train_tune.jsonl"), "w") as f_tune:
-            for line in lines:
-                (f_tune if json.loads(line)["segment_id"] in held else f_fit).write(line + "\n")
-        print(f"subset_{s}: {len(held)} tune segments", flush=True)
+        records = {
+            split: label_split(root, split, data_dict if os.path.exists(data_dict) else None)
+            for split in ("train", "val")
+        }
+        records.update(
+            {f"train_{part}": recs for part, recs in by_segment(records["train"], set(tune[f"subset_{s}"])).items()}
+        )
+        for split, recs in records.items():
+            write_jsonl(os.path.join(LABELS, f"subset_{s}_{split}.jsonl"), recs)
+            print(
+                f"subset_{s} {split}: {len(recs)} frames of {len({r['segment_id'] for r in recs})} segments", flush=True
+            )
 
 
 def dtld():
-    tune = sources.dtld_tune_sessions()
-    train = sources.dtld_records("train")
-    fit_sessions = {r["segment_id"] for r in train} - tune
-    fit = [r for r in train if r["segment_id"] not in tune]
-    write_jsonl(sources.dtld_junction_path("fit"), fit)
-    write_jsonl(sources.dtld_junction_path("tune"), [r for r in train if r["segment_id"] in tune])
-    write_jsonl(sources.dtld_junction_path("test"), sources.dtld_records("test"))
-    print(f"DTLD: {len(fit)} fit frames ({len(fit_sessions)} sessions), {len(train) - len(fit)} tune frames ({len(tune)} sessions)", flush=True)
+    parts = {
+        **by_segment(sources.dtld_records("train"), sources.dtld_tune_sessions()),
+        "test": sources.dtld_records("test"),
+    }
+    for part, recs in parts.items():
+        write_jsonl(sources.dtld_junction_path(part), recs)
+        print(f"DTLD {part}: {len(recs)} frames of {len({r['segment_id'] for r in recs})} sessions", flush=True)
 
 
 def dtld_routes():
-    tune = sources.dtld_tune_sessions()
-    train, test = labels_dtld.route_records("train"), labels_dtld.route_records("test")
-    parts = {"fit": [r for r in train if r["segment_id"] not in tune], "tune": [r for r in train if r["segment_id"] in tune], "test": test}
+    parts = {
+        **by_segment(labels_dtld.route_records("train"), sources.dtld_tune_sessions()),
+        "test": labels_dtld.route_records("test"),
+    }
     for part, recs in parts.items():
-        write_jsonl(labels_dtld.label_path("route", part), recs)
         us = [labels_dtld.to_openlane_protocol(r) for r in recs]
+        write_jsonl(labels_dtld.label_path("route", part), recs)
         write_jsonl(labels_dtld.label_path("us", part), us)
-        print(f"DTLD routes {part}: {len(recs)} frames, kept {sum(r['kept'] for r in recs)} (German rules), "
-              f"{sum(r['kept'] for r in us)} (D*_US)", flush=True)
+        print(
+            f"DTLD routes {part}: {len(recs)} frames, kept {sum(r['kept'] for r in recs)} (German rules), "
+            f"{sum(r['kept'] for r in us)} (D*_US)",
+            flush=True,
+        )
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--skip-openlane", action="store_true")
-    ap.add_argument("--skip-dtld", action="store_true")
+    ap.add_argument("--skip-openlane", action="store_true", help="skip the maneuver labels of OpenLane-V2")
+    ap.add_argument("--skip-dtld", action="store_true", help="skip the junction-rule records of DTLD")
     ap.add_argument("--skip-dtld-routes", action="store_true", help="skip the route labels of the baseline M")
     args = ap.parse_args()
-    os.makedirs(LABELS, exist_ok=True)
     if not args.skip_openlane:
         openlane()
     if not args.skip_dtld:

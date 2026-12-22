@@ -4,7 +4,7 @@
   "--dataset-dir",
   "data/train_full",
   "--out-dir",
-  "C:/Users/alexa/AppData/Local/Temp/claude/s/232310165711/scratchpad/probe_out/R1resume_a",
+  "probe_out/R1resume_a",
   "--variant",
   "RFDETRMedium",
   "--resolution",
@@ -487,7 +487,7 @@
  ],
  "args_json": {
   "dataset_dir": "data/train_full",
-  "out_dir": "C:/Users/alexa/AppData/Local/Temp/claude/s/232310165711/scratchpad/probe_out/R1resume_a",
+  "out_dir": "probe_out/R1resume_a",
   "variant": "RFDETRMedium",
   "resolution": 1280,
   "epochs": 5,

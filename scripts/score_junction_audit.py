@@ -15,17 +15,18 @@ Output (``results/junction_audit.json``):
 
     python scripts/score_junction_audit.py
 """
+
 import argparse
-import json
-import os
-import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from dtsu.jsonio import read_json  # noqa: E402
-from dtsu.junction import audit_estimates, self_agreement, stratum_rates, wilson  # noqa: E402
+from dtsu.jsonio import read_json, read_jsonl, write_json
+from dtsu.junction import audit_estimates, self_agreement, stratum_rates
+from dtsu.stats import wilson
 
-DATASETS = {"DTLD_test": ("DTLD_J_route", "DTLD_J_size", "DTLD_N", "DTLD_N_noroute"), "A_val": ("A_J", "A_N"),
-            "B_val": ("B_J", "B_N")}
+DATASETS = {
+    "DTLD_test": ("DTLD_J_route", "DTLD_J_size", "DTLD_N", "DTLD_N_noroute"),
+    "A_val": ("A_J", "A_N"),
+    "B_val": ("B_J", "B_N"),
+}
 AS_N = {"not_vehicle_signal": "N"}
 
 
@@ -55,20 +56,35 @@ def weighted(rates, population, strata):
 
 
 def score(items, population, raw_answers):
+    """Everything the result file holds, from the pool key, the stratum sizes and the annotator's answers."""
     answers = {k: AS_N.get(v, v) for k, v in raw_answers.items()}
     strata = stratum_rates(items, answers)
     r = r_rates(items, answers)
-    out = {"answered": sum(it["id"] in answers for it in items), "items": len(items), "strata": strata,
-           "not_vehicle_signal": {s: sum(raw_answers.get(it["id"]) == "not_vehicle_signal" for it in items
-                                         if it["stratum"] == s and not it.get("qc_of")) for s in strata},
-           "datasets": {}, "R_vs_annotator": r, "self_agreement": self_agreement(items, raw_answers)}
+    out = {
+        "answered": sum(it["id"] in answers for it in items),
+        "items": len(items),
+        "strata": strata,
+        "not_vehicle_signal": {
+            s: sum(
+                raw_answers.get(it["id"]) == "not_vehicle_signal"
+                for it in items
+                if it["stratum"] == s and not it.get("qc_of")
+            )
+            for s in strata
+        },
+        "datasets": {},
+        "R_vs_annotator": r,
+        "self_agreement": self_agreement(items, raw_answers),
+    }
     for name, ss in DATASETS.items():
         sub = {s: strata[s] for s in ss if s in strata and strata[s]["answered"] > strata[s]["unclear"]}
         if not sub:
             continue
-        out["datasets"][name] = {**audit_estimates(sub, population),
-                                 "label_accuracy_weighted": weighted(strata, population, ss),
-                                 "R_accuracy_weighted": weighted(r, population, ss)}
+        out["datasets"][name] = {
+            **audit_estimates(sub, population),
+            "label_accuracy_weighted": weighted(strata, population, ss),
+            "R_accuracy_weighted": weighted(r, population, ss),
+        }
     u = strata.get("R_unlabelled_J")
     if u:
         n = u["answered"] - u["unclear"]
@@ -84,17 +100,18 @@ def main():
     ap.add_argument("--answers", default="annotations/junction_audit_v1.json")
     ap.add_argument("--out", default="results/junction_audit.json")
     args = ap.parse_args()
-    items = [json.loads(line) for line in open(args.key)]
-    population = read_json(args.population)
-    answers = read_json(args.answers)["answers"]
-    out = {"key": args.key, "answers": args.answers, **score(items, population, answers)}
-    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    with open(args.out, "w") as f:
-        json.dump(out, f, indent=1)
+    out = {
+        "key": args.key,
+        "answers": args.answers,
+        **score(read_jsonl(args.key), read_json(args.population), read_json(args.answers)["answers"]),
+    }
+    write_json(args.out, out)
     for s, v in out["strata"].items():
         rr = out["R_vs_annotator"].get(s, {})
-        print(f"{s:16s} label confirmed {v['confirmed']}/{v['answered'] - v['unclear']} (unclear {v['unclear']})"
-              + (f"  R confirmed {rr['agree']}/{rr['detected']}" if rr.get("detected") else ""))
+        print(
+            f"{s:16s} label confirmed {v['confirmed']}/{v['answered'] - v['unclear']} (unclear {v['unclear']})"
+            + (f"  R confirmed {rr['agree']}/{rr['detected']}" if rr.get("detected") else "")
+        )
     for d, v in out["datasets"].items():
         print(d, {k: v[k] for k in v if k not in ("labelled_J", "labelled_N")})
     print("self agreement", out["self_agreement"])

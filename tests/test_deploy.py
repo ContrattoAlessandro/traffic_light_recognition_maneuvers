@@ -1,31 +1,37 @@
 """The torch-free reference pipeline of the ONNX package (deploy/reference_infer.py) must decode exactly as the
 repository does: same junction rule, same NMS."""
-import os
+
 import random
-import sys
 
 import numpy as np
+import reference_infer as ref
 import torch
 from torchvision.ops import nms as tv_nms
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "deploy"))
-import reference_infer as ref  # noqa: E402
-
-from dtsu import rules  # noqa: E402
+from dtsu import rules
 
 
 def test_constants_match_repository():
-    assert ref.DIRECTIONS == tuple(rules.DIRECTIONS)
-    assert ref.ROUND == tuple(rules.ROUND)
+    assert tuple(rules.DIRECTIONS) == ref.DIRECTIONS
+    assert tuple(rules.ROUND) == ref.ROUND
     assert {k: set(v) for k, v in ref.ARROW_MOVES.items()} == rules.ARROW_MOVES
 
 
 def test_junction_rule_matches_repository():
     rng = random.Random(0)
     for _ in range(2000):
-        lights = [{"pictogram": rng.choice(rules.PICTOGRAMS), "color": rng.choice(rules.LAMP_COLORS),
-                   "score": rng.random(), "junction": rng.random()} for _ in range(rng.randint(0, 6))]
-        repo = rules.junction_rule([(lt["pictogram"], lt["color"], lt["score"]) for lt in lights if lt["junction"] > 0.5])
+        lights = [
+            {
+                "pictogram": rng.choice(rules.PICTOGRAMS),
+                "color": rng.choice(rules.LAMP_COLORS),
+                "score": rng.random(),
+                "junction": rng.random(),
+            }
+            for _ in range(rng.randint(0, 6))
+        ]
+        repo = rules.junction_rule(
+            [(lt["pictogram"], lt["color"], lt["score"]) for lt in lights if lt["junction"] > 0.5]
+        )
         assert ref.junction_rule(lights) == repo
 
 

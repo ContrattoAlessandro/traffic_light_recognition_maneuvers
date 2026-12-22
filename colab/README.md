@@ -57,7 +57,7 @@ written to the run's `colab_sessions.log`.
 1. On the reference machine, build the package (about 37 GB):
 
    ```
-   python colab/pack.py --out D:/opam_colab
+   python colab/pack.py --out <folder>/opam_colab
    ```
 
    The reference fingerprints in `colab/reference/` were made on the reference machine with `colab/probe.py` and the
