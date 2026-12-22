@@ -3,7 +3,8 @@
 This is a map prior: it uses the annotated lane centerlines of the frame, which a camera-only system does not
 have. ``dtsu.rules.apply_topology`` blanks the maneuvers no lane of the ego approach leads to.
 """
-import os
+
+from pathlib import Path
 
 import numpy as np
 
@@ -12,23 +13,30 @@ from .labels import AHEAD_X, ALIGNED_DEG, SAME_JUNCTION_M, heading, lane_movemen
 
 
 def info_path(record):
-    p = record["image"]
-    for cam in ("ring_front_center", "CAM_FRONT"):
-        p = p.replace(f"/image/{cam}/", "/info/")
-    return os.path.join(record["root"], os.path.splitext(p)[0] + ".json")
+    """The OpenLane-V2 annotation of a frame: <segment>/info/<time>.json for <segment>/image/<camera>/<time>.jpg."""
+    image = Path(record["image"])
+    return image.parents[2] / "info" / f"{image.stem}.json"
 
 
 def approach(path):
     """(maneuvers reachable from the ego approach at the nearest junction, x of that junction's start in metres), or
     (None, None) if no junction is ahead."""
     ann = read_json(path)["annotation"]
-    lanes = [{"pts": np.asarray(l["points"], dtype=np.float64), "connector": bool(l.get("is_intersection_or_connector", False))}
-             for l in ann["lane_centerline"]]
+    lanes = [
+        {
+            "pts": np.asarray(lane["points"], dtype=np.float64),
+            "connector": bool(lane.get("is_intersection_or_connector", False)),
+        }
+        for lane in ann["lane_centerline"]
+    ]
     n = len(lanes)
     lclc = np.asarray(ann["topology_lclc"], dtype=np.int64).reshape(n, n) if n else np.zeros((0, 0), int)
     cands = []
-    for i, l in enumerate(lanes):
-        if abs(wrap_deg(heading(l["pts"], at_end=not l["connector"]))) < ALIGNED_DEG and l["pts"][-1, 0] > AHEAD_X:
+    for i, lane in enumerate(lanes):
+        if (
+            abs(wrap_deg(heading(lane["pts"], at_end=not lane["connector"]))) < ALIGNED_DEG
+            and lane["pts"][-1, 0] > AHEAD_X
+        ):
             moves, stop = lane_movements(i, lanes, lclc)
             if moves:
                 cands.append((stop, moves))
@@ -45,9 +53,4 @@ def approach_moves(path):
 
 def topology_masks(records):
     """Per OpenLane-V2 label record: the allowed maneuvers (or None)."""
-    cache = {}
-    for r in records:
-        k = info_path(r)
-        if k not in cache:
-            cache[k] = approach_moves(k)
-    return [cache[info_path(r)] for r in records]
+    return [approach_moves(info_path(r)) for r in records]

@@ -1,4 +1,5 @@
 """Synthetic intersection: two approach lanes, four connectors, a distant light."""
+
 import numpy as np
 
 from dtsu.labels import build_frame, traffic_side_vote
@@ -36,7 +37,7 @@ def frame(extra_lights=()):
     lclc = np.zeros((7, 7), int)
     lclc[0, [2, 3]] = 1
     lclc[1, [4, 5]] = 1
-    lights = [("ball", RED, [0]), ("left_arrow", GREEN, [1]), ("distant", GREEN, [6])] + list(extra_lights)
+    lights = [("ball", RED, [0]), ("left_arrow", GREEN, [1]), ("distant", GREEN, [6]), *extra_lights]
     lcte = np.zeros((len(lanes), len(lights)), int)
     for j, (_, _, linked) in enumerate(lights):
         lcte[linked, j] = 1
@@ -45,8 +46,12 @@ def frame(extra_lights=()):
         "timestamp": 0,
         "sensor": {"ring_front_center": {"image_path": "img.jpg"}},
         "annotation": {
-            "lane_centerline": [{"id": str(i), "points": p, "is_intersection_or_connector": c} for i, (p, c) in enumerate(lanes)],
-            "traffic_element": [{"id": n, "category": 1, "attribute": a, "points": [[0, 0], [1, 1]]} for n, a, _ in lights],
+            "lane_centerline": [
+                {"id": str(i), "points": p, "is_intersection_or_connector": c} for i, (p, c) in enumerate(lanes)
+            ],
+            "traffic_element": [
+                {"id": n, "category": 1, "attribute": a, "points": [[0, 0], [1, 1]]} for n, a, _ in lights
+            ],
             "topology_lclc": lclc.tolist(),
             "topology_lcte": lcte.tolist(),
         },
@@ -121,10 +126,16 @@ def test_junction_starting_just_behind_ego_at_stop_line():
     lcte[0, 0] = 1  # ball light -> straight connector
     lcte[3, 1] = 1  # arrow light -> left connector
     info = {
-        "segment_id": "x", "timestamp": 0, "sensor": {"CAM_FRONT": {"image_path": "img.jpg"}},
+        "segment_id": "x",
+        "timestamp": 0,
+        "sensor": {"CAM_FRONT": {"image_path": "img.jpg"}},
         "annotation": {
-            "lane_centerline": [{"id": str(i), "points": p, "is_intersection_or_connector": c} for i, (p, c) in enumerate(lanes)],
-            "traffic_element": [{"id": n, "category": 1, "attribute": GREEN, "points": [[0, 0], [1, 1]]} for n in ("ball", "arrow")],
+            "lane_centerline": [
+                {"id": str(i), "points": p, "is_intersection_or_connector": c} for i, (p, c) in enumerate(lanes)
+            ],
+            "traffic_element": [
+                {"id": n, "category": 1, "attribute": GREEN, "points": [[0, 0], [1, 1]]} for n in ("ball", "arrow")
+            ],
             "topology_lclc": lclc.tolist(),
             "topology_lcte": lcte.tolist(),
         },

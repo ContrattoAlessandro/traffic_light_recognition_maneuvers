@@ -17,6 +17,7 @@ from datasets that each label only part of the target. Nothing in the rfdetr pac
 Training applies both in a Lightning callback's ``setup`` (before the optimizer and the EMA copy exist);
 inference rebuilds the same structure with ``factorize`` before loading the weights (``dtsu.model``).
 """
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -56,12 +57,17 @@ class FactorizedClassEmbed(nn.Module):
 
 
 def attribute_table(class_names):
-    """[n_classes, 3] long tensor: pictogram index, color index, junction (0/1) per joint class; IGNORE where unlabelled."""
+    """[n_classes, 3] long tensor: per joint class the pictogram, color and junction index; IGNORE where unlabelled."""
     rows = []
     for n in class_names:
         p, j, c = parse(n)
-        rows.append([IGNORE if p == UNKNOWN else PICTOS.index(p), IGNORE if c == UNKNOWN else COLORS.index(c),
-                     IGNORE if j is None else int(j)])
+        rows.append(
+            [
+                IGNORE if p == UNKNOWN else PICTOS.index(p),
+                IGNORE if c == UNKNOWN else COLORS.index(c),
+                IGNORE if j is None else int(j),
+            ]
+        )
     return torch.tensor(rows, dtype=torch.long)
 
 
@@ -92,15 +98,17 @@ def factorize(model, n_picto=None):
     with a very negative bias. The attribute heads start from PyTorch's default init."""
     if isinstance(model.class_embed, FactorizedClassEmbed):
         return model
+
+    def class_layers():
+        return [model.class_embed, *(model.transformer.enc_out_class_embed if model.two_stage else [])]
+
     row = COCO_TRAFFIC_LIGHT if model.class_embed.out_features > COCO_TRAFFIC_LIGHT else 0
-    heads = [model.class_embed] + (list(model.transformer.enc_out_class_embed) if model.two_stage else [])
-    rows = [(h.weight.detach()[row].clone(), h.bias.detach()[row].clone()) for h in heads]
+    pretrained = [(layer.weight.detach()[row].clone(), layer.bias.detach()[row].clone()) for layer in class_layers()]
     model.reinitialize_detection_head(1)
-    heads = [model.class_embed] + (list(model.transformer.enc_out_class_embed) if model.two_stage else [])
     with torch.no_grad():
-        for h, (w, b) in zip(heads, rows):
-            h.weight[0].copy_(w)
-            h.bias[0].copy_(b)
+        for layer, (weight, bias) in zip(class_layers(), pretrained, strict=True):
+            layer.weight[0].copy_(weight)
+            layer.bias[0].copy_(bias)
     model.class_embed = FactorizedClassEmbed(model.class_embed, n_picto)
     model.__class__ = _make_factorized_model_class(type(model))
     return model
@@ -110,22 +118,19 @@ def _make_factorized_criterion_class(base):
     class FactorizedCriterion(base):
         def forward(self, outputs, targets, num_boxes=None):
             table = self.attr_table.to(targets[0]["labels"].device) if targets else self.attr_table
-            new = []
-            for t in targets:
-                t = dict(t)
-                t["attrs"] = table[t["labels"]]
-                t["labels"] = torch.zeros_like(t["labels"])
-                new.append(t)
-            return super().forward(outputs, new, num_boxes)
+            lights = [{**t, "attrs": table[t["labels"]], "labels": torch.zeros_like(t["labels"])} for t in targets]
+            return super().forward(outputs, lights, num_boxes)
 
         def get_loss(self, loss, outputs, targets, indices, num_boxes, matched_targets=None, **kwargs):
             if loss != "attrs":
-                return super().get_loss(loss, outputs, targets, indices, num_boxes, matched_targets=matched_targets, **kwargs)
+                return super().get_loss(
+                    loss, outputs, targets, indices, num_boxes, matched_targets=matched_targets, **kwargs
+                )
             if "pred_attrs" not in outputs:
                 return {}
             batch_idx = torch.cat([torch.full_like(src, i) for i, (src, _) in enumerate(indices)])
             src_idx = torch.cat([src for src, _ in indices])
-            tgt = torch.cat([t["attrs"][j] for t, (_, j) in zip(targets, indices)])
+            tgt = torch.cat([t["attrs"][j] for t, (_, j) in zip(targets, indices, strict=True)])
             pa = outputs["pred_attrs"]
             if len(tgt) == 0:
                 zero = pa["picto"].sum() * 0
@@ -136,11 +141,14 @@ def _make_factorized_criterion_class(base):
                 logits = pa[name][batch_idx, src_idx].float()
                 w = self.attr_weights.get(name)
                 w = None if w is None else w.to(logits.device)[: logits.shape[-1]]
-                out[f"loss_{name}"] = F.cross_entropy(logits[ok], tgt[ok, col], weight=w) if ok.any() else logits.sum() * 0
+                out[f"loss_{name}"] = (
+                    F.cross_entropy(logits[ok], tgt[ok, col], weight=w) if ok.any() else logits.sum() * 0
+                )
             ok = tgt[:, 2] != IGNORE
             logit = pa["junction"][batch_idx, src_idx, 0].float()
-            out["loss_junction"] = (F.binary_cross_entropy_with_logits(logit[ok], tgt[ok, 2].float()) if ok.any()
-                                    else logit.sum() * 0)
+            out["loss_junction"] = (
+                F.binary_cross_entropy_with_logits(logit[ok], tgt[ok, 2].float()) if ok.any() else logit.sum() * 0
+            )
             return out
 
     FactorizedCriterion.__name__ = "FactorizedCriterion"
@@ -156,9 +164,18 @@ def factorize_criterion(criterion, class_names, weight=1.0, class_weights=None):
     criterion.attr_weights = {k: torch.tensor(v, dtype=torch.float32) for k, v in (class_weights or {}).items()}
     criterion.num_classes = 1
     criterion.__class__ = _make_factorized_criterion_class(type(criterion))
-    criterion.losses = list(criterion.losses) + ["attrs"]
-    n_aux = max((int(k.rsplit("_", 1)[1]) for k in criterion.weight_dict if k.startswith("loss_bbox_") and k.rsplit("_", 1)[1].isdigit()),
-                default=-1) + 1
+    criterion.losses = [*criterion.losses, "attrs"]
+    n_aux = (
+        max(
+            (
+                int(k.rsplit("_", 1)[1])
+                for k in criterion.weight_dict
+                if k.startswith("loss_bbox_") and k.rsplit("_", 1)[1].isdigit()
+            ),
+            default=-1,
+        )
+        + 1
+    )
     for name in ("loss_picto", "loss_color", "loss_junction"):
         criterion.weight_dict[name] = weight
         for i in range(n_aux):
@@ -176,7 +193,7 @@ def class_weights(counts, power=0.5):
     out = {}
     for head, names in (("picto", PICTOS), ("color", COLORS)):
         n = {k: float(v) for k, v in counts[head].items() if v}
-        raw = {k: v ** -power for k, v in n.items()}
+        raw = {k: v**-power for k, v in n.items()}
         scale = sum(n.values()) / sum(n[k] * raw[k] for k in n)
         out[head] = [round(raw[k] * scale, 6) if k in raw else 1.0 for k in names]
     return out
@@ -201,12 +218,15 @@ def mirror_classes(class_names):
 
 @torch.no_grad()
 def detect(model, images, amp=True):
-    """Per image: (light score [Q], attribute probabilities {picto [Q,P], color [Q,3], junction [Q]}, boxes cxcywh [Q,4]).
+    """Per image: light score [Q], attribute probabilities {picto [Q,P], color [Q,3], junction [Q]}, cxcywh boxes [Q,4].
     ``amp``: bf16 autocast, on CUDA only (on the CPU the model runs in float32)."""
     with torch.autocast(images.device.type, dtype=torch.bfloat16, enabled=amp and images.is_cuda):
         out = model(images)
     score = out["pred_logits"].float()[..., 0].sigmoid().cpu()
     pa = out["pred_attrs"]
-    probs = {"picto": pa["picto"].float().softmax(-1).cpu(), "color": pa["color"].float().softmax(-1).cpu(),
-             "junction": pa["junction"].float()[..., 0].sigmoid().cpu()}
+    probs = {
+        "picto": pa["picto"].float().softmax(-1).cpu(),
+        "color": pa["color"].float().softmax(-1).cpu(),
+        "junction": pa["junction"].float()[..., 0].sigmoid().cpu(),
+    }
     return score, probs, out["pred_boxes"].float().cpu()

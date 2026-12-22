@@ -7,180 +7,191 @@ with the box detections of its cache (written by ``scripts/evaluate.py`` / ``scr
   95% CI from a cluster bootstrap (2,000 draws, seed 0) that recomputes every run's AP in each draw, with the same
   resampled clusters for all runs: blocks of 100 consecutive frames on LISA and S2TLD, sessions on VZC-TLD, images
   elsewhere. Recall, precision and color accuracy at each run's threshold, averaged over runs.
-- The claim: mean center AP over the out-of-domain cells (OOD_AP, as in ``scripts/make_tables.py``), R - M with the
-  CI of the same draws (one draw per dataset, shared by the cells of that dataset).
+- The claim: mean center AP over the out-of-domain cells (``dtsu.experiments.OOD_AP``), R - M with the CI of the same
+  draws (one draw per dataset, shared by the cells of that dataset). ``mean_ood_AP_by_dataset`` gives each dataset the
+  same weight instead of each cell (descriptive).
 - BDD100K val and ATLAS test are in R's training domain: reported and marked, never part of the claim.
 - VZC-TLD image decision (the VZC section of the log): the highest-scoring detection above the run's threshold that
   the model calls relevant (R: junction attribute; M: a relevant class); red or yellow -> stop, green -> go, nothing
   -> no relevant light (acts as go). 3-way accuracy, False-Go = P(not stop | RR), False-Stop = P(stop | RG), averaged
   over runs, R - M with a session bootstrap.
 
-The --m side may also hold factorized runs (the F7 - F0 comparison of the recipe ablation); "M" then names that side.
+The steps of the recipe ablation are compared in the same way, on single runs and without a claim: ``--names`` says
+which models of ``dtsu.experiments`` stand in for R and M (either side may hold runs of either head).
 
-Example:
-  python scripts/compare_runs_ood.py --r results/R.json results/seeds/R_seed1.json results/seeds/R_seed2.json \
-      --m results/M.json results/seeds/M_seed1.json results/seeds/M_seed2.json --out results/seeds/R_vs_M_ood.json \
-      --r-cache runs/exp10_eval/R runs/R_seed1/eval runs/R_seed2/eval
+Examples:
+  python scripts/compare_runs_ood.py --out results/seeds/R_vs_M_ood.json
+  python scripts/compare_runs_ood.py --names F0 M --min-runs 1 --r results/ablation_recipe/F0.json --m results/M.json \
+      --out results/ablation_recipe/F0_vs_M_ood.json
 """
+
 import argparse
 import json
-import os
-import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from dtsu import sources  # noqa: E402
-from dtsu.evaluation import CELLS, Run, clusters_of, horizontal_only, operating_point  # noqa: E402
-from dtsu.jsonio import read_json  # noqa: E402
-from dtsu.model import decode_code  # noqa: E402
-from dtsu.moves import is_moves_run  # noqa: E402
-from dtsu.moves_evaluation import MovesRun  # noqa: E402
-from dtsu.rules import LAMP_COLORS  # noqa: E402
-from dtsu.stats import det_table, weighted_ap  # noqa: E402
+from dtsu import sources
+from dtsu.cli import compared_runs, comparison_options
+from dtsu.evaluation import CELLS, cell_items, clusters_of, operating_point
+from dtsu.experiments import OOD_AP, OOD_DATASETS
+from dtsu.jsonio import write_json
+from dtsu.model import decode_code
+from dtsu.moves_evaluation import open_run
+from dtsu.rules import LAMP_COLORS
+from dtsu.stats import ci95, cluster_weights, det_table, image_weights, over_runs, weighted_ap
 
-OOD_AP = ("lisa_day", "lisa_night", "s2tld_720p", "s2tld_1080p", "vzc_all")  # in no training set of R or M
 IN_R_DOMAIN = ("bdd_night", "bdd_day", "bdd_all", "bdd_horizontal", "atlas_test")
-LABELS = {"RR": 0, "RG": 1, "NoR": 2}
+STOP, GO, NO_LIGHT = 0, 1, 2  # the decision on a VZC-TLD image
+LABELS = {"RR": STOP, "RG": GO, "NoR": NO_LIGHT}
 
 
-def runs_of(results, caches, cls, kind, workers, device):
-    if caches and len(caches) != len(results):
-        sys.exit(f"--{kind.lower()}-cache needs one folder per result file")
+# ------------------------------------------------------------------ detection
+def mean_operating_point(ops):
+    out = {k: float(np.mean([o[k] for o in ops])) for k in ("recall", "precision", "color_acc")}
+    colors = {c: [o["color_recall"][c] for o in ops] for c in LAMP_COLORS}
+    return {**out, "color_recall": {c: None if None in v else float(np.mean(v)) for c, v in colors.items()}}
+
+
+def model_cell(items, preds, thresholds, weights):
+    """One model on one cell: its metrics averaged over runs, and its run-averaged AP in every bootstrap draw.
+    preds: per run the detections of ``items``; weights: [draws, images]."""
+    tables = [det_table(items, p) for p in preds]
+    ap = over_runs([weighted_ap(t, np.ones(len(items))) for t in tables])
+    draws = np.mean([[weighted_ap(t, w) for w in weights] for t in tables], 0)
+    ops = [operating_point(items, p, thr) for p, thr in zip(preds, thresholds, strict=True)]
+    return {"AP": ap["mean"], "AP_runs": ap["runs"], "AP_std": ap["std"], **mean_operating_point(ops)}, draws
+
+
+def mean_ap(groups, cells, draws, a, b):
+    """Mean AP over the groups of cells, each group averaged first, for both models; a - b with its 95% CI."""
+    mean = {n: float(np.mean([np.mean([cells[c][n]["AP"] for c in g]) for g in groups])) for n in (a, b)}
+    diff = np.mean([np.mean([draws[c][a] - draws[c][b] for c in g], 0) for g in groups], 0)
+    return {**mean, "d": mean[a] - mean[b], "d_ci95": ci95(diff)}
+
+
+# ------------------------------------------------------------------ the decision on VZC-TLD
+def decisions(preds, thr):
+    """Per image STOP, GO or NO_LIGHT, from the highest-scoring relevant detection above the threshold."""
     out = []
-    for i, path in enumerate(results):
-        res = read_json(path)
-        sel = res["selection"]
-        cache = caches[i] if caches else res.get("cache")
-        out.append({"result": path, "run": res["run"], "epoch": sel["epoch"], "threshold": sel["threshold"], "cache": cache,
-                    "obj": (cls if cls is Run or is_moves_run(res["run"]) else Run)(f"{kind}{i}", res["run"], cache, workers, device)})
-    return out
-
-
-def ci(x):
-    return [float(np.percentile(x, 2.5)), float(np.percentile(x, 97.5))]
-
-
-def mean_op(ops):
-    keys = ("recall", "precision", "color_acc")
-    out = {k: float(np.mean([o[k] for o in ops])) for k in keys}
-    out["color_recall"] = {c: (float(np.mean(v)) if all(x is not None for x in v) else None)
-                           for c in LAMP_COLORS for v in [[o["color_recall"][c] for o in ops]]}
-    return out
-
-
-def vzc_decisions(items, preds, thr):
-    """Per image: 0 stop, 1 go, 2 no relevant light, from the top-scoring relevant detection above thr."""
-    out = []
-    for c, s, _ in preds:
-        best, best_s = 2, -1.0
-        for code, sc in zip(c.tolist(), s.tolist()):
-            if sc > thr and sc > best_s:
-                _, color, rel = decode_code(code)
-                if rel:
-                    best, best_s = (1 if LAMP_COLORS[color] == "green" else 0), sc
-        out.append(best)
+    for code, score, _ in preds:
+        _, color, relevant = decode_code(code)
+        use = (score > thr) & (relevant == 1)
+        if not use.any():
+            out.append(NO_LIGHT)
+        else:
+            out.append(GO if LAMP_COLORS[int(color[use][score[use].argmax()])] == "green" else STOP)
     return np.array(out)
 
 
 def decision_rates(gt, pred):
     """(numerator, denominator) per image of accuracy, False-Go, False-Stop."""
-    return {"accuracy": ((pred == gt).astype(float), np.ones(len(gt))),
-            "false_go": (((gt == 0) & (pred != 0)).astype(float), (gt == 0).astype(float)),
-            "false_stop": (((gt == 1) & (pred == 0)).astype(float), (gt == 1).astype(float))}
+    return {
+        "accuracy": ((pred == gt).astype(float), np.ones(len(gt))),
+        "false_go": (((gt == STOP) & (pred != STOP)).astype(float), (gt == STOP).astype(float)),
+        "false_stop": (((gt == GO) & (pred == STOP)).astype(float), (gt == GO).astype(float)),
+    }
+
+
+def compare_decisions(items, preds, thresholds, a, b, draws):
+    """preds, thresholds: {model: per run}. Each rate averaged over runs, and a - b with a session bootstrap."""
+    gt = np.array([LABELS[it["label"]] for it in items])
+    sessions = clusters_of("vzc", items)
+    n = int(sessions.max()) + 1
+    w = cluster_weights(n, draws, np.random.default_rng(1))
+    rates = {
+        m: [decision_rates(gt, decisions(p, t)) for p, t in zip(preds[m], thresholds[m], strict=True)] for m in (a, b)
+    }
+    out = {}
+    for k in ("accuracy", "false_go", "false_stop"):
+        runs = {m: [float(r[k][0].sum() / r[k][1].sum()) for r in rates[m]] for m in (a, b)}
+        boot = {
+            m: np.mean(
+                [
+                    (w @ np.bincount(sessions, r[k][0], n)) / np.maximum(w @ np.bincount(sessions, r[k][1], n), 1)
+                    for r in rates[m]
+                ],
+                0,
+            )
+            for m in (a, b)
+        }
+        mean = {m: float(np.mean(runs[m])) for m in (a, b)}
+        out[k] = {
+            **mean,
+            "d": mean[a] - mean[b],
+            "d_ci95": ci95(boot[a] - boot[b]),
+            f"{a}_runs": runs[a],
+            f"{b}_runs": runs[b],
+        }
+    return {**out, "images": len(items), "sessions": n}
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--r", nargs="+", required=True, help="result files of the runs of R (scripts/evaluate.py)")
-    ap.add_argument("--m", nargs="+", required=True, help="result files of the runs of M (scripts/evaluate_moves.py)")
-    ap.add_argument("--r-cache", nargs="+", help="detection caches of the R runs (default: the result file's, else <run>/eval)")
-    ap.add_argument("--m-cache", nargs="+", help="detection caches of the M runs")
-    ap.add_argument("--min-runs", type=int, default=3, help="runs required per model (lower only for checks)")
+    comparison_options(ap)
+    ap.add_argument(
+        "--names", nargs=2, default=["R", "M"], metavar=("A", "B"), help="the models the --r and --m files hold"
+    )
     ap.add_argument("--draws", type=int, default=2000)
-    ap.add_argument("--workers", type=int, default=6)
-    ap.add_argument("--device", default="cuda", help="device of the inference, if a cache is missing")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    runs = {"R": runs_of(args.r, args.r_cache, Run, "R", args.workers, args.device),
-            "M": runs_of(args.m, args.m_cache, MovesRun, "M", args.workers, args.device)}
-    if min(len(v) for v in runs.values()) < args.min_runs:
-        sys.exit(f"{len(runs['R'])} runs of R and {len(runs['M'])} of M: the protocol compares the models once every run "
-                 f"exists (--min-runs {args.min_runs})")
+    a, b = args.names
+    runs = dict(zip((a, b), compared_runs(args).values(), strict=True))
+    thresholds = {m: [r["selection"]["threshold"] for r in rs] for m, rs in runs.items()}
 
+    raw = {ds: sources.PERCEPTION[ds]() for ds in sorted({c[1] for c in CELLS})}
+    preds = {m: [] for m in runs}
+    for m, rs in runs.items():
+        for i, r in enumerate(rs):
+            run = open_run(f"{m}{i}", r, args.workers, args.device)
+            preds[m].append({ds: run.boxes(r["selection"]["epoch"], ds, items) for ds, items in raw.items()})
+            print("detections of", run.run, flush=True)
+
+    # one set of resampled clusters per dataset and draw, shared by every run and every cell of the dataset
     rng = np.random.default_rng(0)
-    raw, weights, preds = {}, {}, {}
-    for ds in sorted({c[1] for c in CELLS}):
-        raw[ds] = sources.PERCEPTION[ds]()
-        cl = clusters_of(ds, raw[ds])
-        nb = int(cl.max()) + 1
-        # one set of resampled clusters per dataset and draw, shared by every run and every cell of the dataset
-        weights[ds] = np.stack([np.bincount(rng.integers(0, nb, nb), minlength=nb)[cl].astype(float) for _ in range(args.draws)])
-        for side, rs in runs.items():
-            for r in rs:
-                preds[(r["obj"].name, ds)] = r["obj"].boxes(r["epoch"], ds, raw[ds])
-        print("predictions of", ds, flush=True)
-
-    cells, draws_ap = {}, {}
+    weights = {ds: np.stack(list(image_weights(clusters_of(ds, items), args.draws, rng))) for ds, items in raw.items()}
+    cells, draws = {}, {}
     for name, ds, group, wide in CELLS:
-        items = raw[ds]
-        idx = [i for i, it in enumerate(items) if group is None or it["group"] == group]
-        sub = [items[i] for i in idx]
-        sub = horizontal_only(sub) if wide else sub
+        idx, sub = cell_items(raw[ds], group, wide)
         n_lights = sum(c is not None for it in sub for c in it["color"])
         if not n_lights:
             cells[name] = None
             continue
-        w_draws = weights[ds][:, idx]
-        cell = {"images": len(sub), "lights": n_lights, "in_R_training_domain": name in IN_R_DOMAIN}
-        boot = {}
-        for side, rs in runs.items():
-            aps, bs, ops = [], [], []
-            for r in rs:
-                p = [preds[(r["obj"].name, ds)][i] for i in idx]
-                table = det_table(sub, p)
-                aps.append(weighted_ap(table, np.ones(len(sub))))
-                bs.append([weighted_ap(table, w) for w in w_draws])
-                ops.append(operating_point(sub, p, r["threshold"]))
-            boot[side] = np.mean(bs, 0)
-            cell[side] = {"AP": float(np.mean(aps)), "AP_runs": aps, "AP_std": float(np.std(aps)), **mean_op(ops)}
-        cell["d_AP"] = cell["R"]["AP"] - cell["M"]["AP"]
-        cell["d_AP_ci95"] = ci(boot["R"] - boot["M"])
-        cells[name], draws_ap[name] = cell, boot
-        print(f"{name}: R {cell['R']['AP']:.4f} M {cell['M']['AP']:.4f} d {cell['d_AP']:+.4f} {cell['d_AP_ci95']}", flush=True)
+        cell, draws[name] = {"images": len(sub), "lights": n_lights, "in_R_training_domain": name in IN_R_DOMAIN}, {}
+        for m in (a, b):
+            cell[m], draws[name][m] = model_cell(
+                sub, [[p[ds][i] for i in idx] for p in preds[m]], thresholds[m], weights[ds][:, idx]
+            )
+        cell["d_AP"], cell["d_AP_ci95"] = cell[a]["AP"] - cell[b]["AP"], ci95(draws[name][a] - draws[name][b])
+        cells[name] = cell
+        print(
+            f"{name}: {a} {cell[a]['AP']:.4f} {b} {cell[b]['AP']:.4f} d {cell['d_AP']:+.4f} {cell['d_AP_ci95']}",
+            flush=True,
+        )
 
-    mean = {side: float(np.mean([cells[c][side]["AP"] for c in OOD_AP])) for side in runs}
-    d_draws = np.mean([draws_ap[c]["R"] - draws_ap[c]["M"] for c in OOD_AP], 0)
-    ood = {"cells": list(OOD_AP), "R": mean["R"], "M": mean["M"], "d": mean["R"] - mean["M"], "d_ci95": ci(d_draws)}
-
-    items = raw["vzc"]
-    gt = np.array([LABELS[it["label"]] for it in items])
-    _, sess = np.unique([it["session"] for it in items], return_inverse=True)
-    ns = int(sess.max()) + 1
-    w = np.zeros((args.draws, ns))
-    np.add.at(w, (np.arange(args.draws)[:, None], np.random.default_rng(1).integers(0, ns, (args.draws, ns))), 1)
-    sums = lambda x: np.bincount(sess, weights=x, minlength=ns)
-    vzc = {}
-    per = {side: [decision_rates(gt, vzc_decisions(items, preds[(r["obj"].name, "vzc")], r["threshold"])) for r in rs]
-           for side, rs in runs.items()}
-    for k in ("accuracy", "false_go", "false_stop"):
-        val, bt = {}, {}
-        for side in runs:
-            val[side] = float(np.mean([p[k][0].sum() / p[k][1].sum() for p in per[side]]))
-            bt[side] = np.mean([(w @ sums(p[k][0])) / np.maximum(w @ sums(p[k][1]), 1) for p in per[side]], 0)
-        vzc[k] = {"R": val["R"], "M": val["M"], "d": val["R"] - val["M"], "d_ci95": ci(bt["R"] - bt["M"]),
-                  "R_runs": [float(p[k][0].sum() / p[k][1].sum()) for p in per["R"]],
-                  "M_runs": [float(p[k][0].sum() / p[k][1].sum()) for p in per["M"]]}
-    vzc["images"], vzc["sessions"] = len(items), ns
-
-    out = {"a": "R", "b": "M", "draws": args.draws,
-           "r_runs": [{k: r[k] for k in ("result", "run", "cache", "epoch", "threshold")} for r in runs["R"]],
-           "m_runs": [{k: r[k] for k in ("result", "run", "cache", "epoch", "threshold")} for r in runs["M"]],
-           "mean_ood_AP": ood, "cells": cells, "vzc_decision": vzc,
-           "claims": {"better_detection_out_of_domain": ood["d_ci95"][0] > 0}}
-    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    with open(args.out, "w") as f:
-        json.dump(out, f, indent=1)
+    ood = {"cells": list(OOD_AP), **mean_ap([(c,) for c in OOD_AP], cells, draws, a, b)}
+    vzc = compare_decisions(
+        raw["vzc"], {m: [p["vzc"] for p in ps] for m, ps in preds.items()}, thresholds, a, b, args.draws
+    )
+    flat = {
+        m: [{**{k: r[k] for k in ("result", "run", "cache")}, **r["selection"]} for r in rs] for m, rs in runs.items()
+    }
+    out = {
+        "a": a,
+        "b": b,
+        "draws": args.draws,
+        f"{a.lower()}_runs": flat[a],
+        f"{b.lower()}_runs": flat[b],
+        "mean_ood_AP": ood,
+        "mean_ood_AP_by_dataset": {
+            "datasets": list(OOD_DATASETS),
+            **mean_ap(OOD_DATASETS.values(), cells, draws, a, b),
+        },
+        "cells": cells,
+        "vzc_decision": vzc,
+    }
+    if (a, b) == ("R", "M"):
+        out["claims"] = {"better_detection_out_of_domain": ood["d_ci95"][0] > 0}
+    write_json(args.out, out)
     print("mean OOD AP:", json.dumps(ood))
     print("VZC decision:", json.dumps({k: vzc[k] for k in ("accuracy", "false_go", "false_stop")}))
     print("wrote", args.out)

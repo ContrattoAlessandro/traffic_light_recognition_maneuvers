@@ -4,6 +4,7 @@ Frames of one drive are correlated, so every confidence interval resamples whole
 DTLD sessions, VZC-TLD recordings, blocks of 100 consecutive frames on the video datasets (LISA, S2TLD), single
 images where frames are independent (ATLAS, BDD100K).
 """
+
 import warnings
 
 import numpy as np
@@ -17,11 +18,13 @@ def pair_ok(boxes, gt_boxes, criterion):
     (robust to the box conventions of different datasets); "iou0.5": IoU >= 0.5."""
     iou = box_iou(boxes, gt_boxes)
     if criterion == "center":
+
         def inside(a, b):
             cx, cy = ((a[:, 0] + a[:, 2]) / 2)[:, None], ((a[:, 1] + a[:, 3]) / 2)[:, None]
             return (cx >= b[None, :, 0]) & (cx <= b[None, :, 2]) & (cy >= b[None, :, 1]) & (cy <= b[None, :, 3])
+
         return iou, inside(boxes, gt_boxes) & inside(gt_boxes, boxes).T
-    return iou, iou >= float(criterion[len("iou"):])
+    return iou, iou >= float(criterion[len("iou") :])
 
 
 def match(boxes, scores, gt_boxes, ignore, criterion="center"):
@@ -51,7 +54,7 @@ def ignore_mask(item):
 def det_table(items, preds):
     """Every detection (score-sorted) with its image and whether it is a hit, plus the labelled lights per image."""
     im, sc, tp, n = [], [], [], np.zeros(len(items))
-    for i, (it, (_, s, b)) in enumerate(zip(items, preds)):
+    for i, (it, (_, s, b)) in enumerate(zip(items, preds, strict=True)):
         ign = ignore_mask(it)
         m = match(b, s, it["boxes"], ign, "center")
         v = m != -2
@@ -74,13 +77,27 @@ def weighted_ap(table, w):
     return float(np.sum(np.diff(np.concatenate([[0], rec])) * env[:-1]))
 
 
-def _resample_weights(n_clusters, draws, rng):
+def cluster_weights(n_clusters, draws, rng):
+    """[draws, n_clusters] how often each cluster is drawn in each bootstrap resample."""
     w = np.zeros((draws, n_clusters))
     np.add.at(w, (np.arange(draws)[:, None], rng.integers(0, n_clusters, (draws, n_clusters))), 1)
     return w
 
 
 # ------------------------------------------------------------------ intervals and bootstraps
+def ci95(draws):
+    """[2.5%, 97.5%] percentiles of bootstrap or posterior draws; draws without a value (NaN) are left out."""
+    return [float(np.nanpercentile(draws, 2.5)), float(np.nanpercentile(draws, 97.5))]
+
+
+def over_runs(values):
+    """One metric over the runs of a model: each value, their mean and their sample standard deviation (ddof 1; 0 with
+    a single run)."""
+    values = [float(v) for v in values]
+    std = float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
+    return {"runs": values, "mean": float(np.mean(values)), "std": std}
+
+
 def wilson(k, n, z=1.96):
     """Wilson score 95% interval of k successes out of n (None when n = 0)."""
     if n == 0:
@@ -96,17 +113,26 @@ def paired_frames(a, b, segments, draws=10000, seed=0):
     """Per-frame (TSS contribution, False-Go numerator, False-Go denominator) of models a and b on the same frames
     -> TSS and False-Go of each, and a - b with a segment-cluster bootstrap 95% CI."""
     uniq, inv = np.unique(segments, return_inverse=True)
-    sums = lambda x: np.bincount(inv, weights=np.asarray(x, float), minlength=len(uniq))
+
+    def sums(x):
+        return np.bincount(inv, weights=np.asarray(x, float), minlength=len(uniq))
+
     n = np.bincount(inv, minlength=len(uniq)).astype(float)
     ds, fa, fb, den = sums(a[0] - b[0]), sums(a[1]), sums(b[1]), sums(a[2])
-    w = _resample_weights(len(uniq), draws, np.random.default_rng(seed))
+    w = cluster_weights(len(uniq), draws, np.random.default_rng(seed))
     d_tss = (w @ ds) / (w @ n)
     d_fg = (w @ fa - w @ fb) / np.maximum(w @ den, 1)
-    return {"a_tss": float(a[0].mean()), "b_tss": float(b[0].mean()), "d_tss": float(ds.sum() / n.sum()),
-            "d_tss_ci95": [float(np.percentile(d_tss, 2.5)), float(np.percentile(d_tss, 97.5))],
-            "a_false_go": float(a[1].sum() / max(a[2].sum(), 1)), "b_false_go": float(b[1].sum() / max(b[2].sum(), 1)),
-            "d_false_go": float((fa.sum() - fb.sum()) / max(den.sum(), 1)),
-            "d_false_go_ci95": [float(np.percentile(d_fg, 2.5)), float(np.percentile(d_fg, 97.5))], "frames": int(len(a[0]))}
+    return {
+        "a_tss": float(a[0].mean()),
+        "b_tss": float(b[0].mean()),
+        "d_tss": float(ds.sum() / n.sum()),
+        "d_tss_ci95": ci95(d_tss),
+        "a_false_go": float(a[1].sum() / max(a[2].sum(), 1)),
+        "b_false_go": float(b[1].sum() / max(b[2].sum(), 1)),
+        "d_false_go": float((fa.sum() - fb.sum()) / max(den.sum(), 1)),
+        "d_false_go_ci95": ci95(d_fg),
+        "frames": len(a[0]),
+    }
 
 
 def paired_rates(clusters, groups, ok_a, ok_b, draws=2000, seed=0):
@@ -131,20 +157,33 @@ def paired_rates(clusters, groups, ok_a, ok_b, draws=2000, seed=0):
             return np.nanmean(ra, -1), np.nanmean(rb, -1)
 
     va, vb = rate(np.ones(len(uniq)))
-    ba, bb = rate(_resample_weights(len(uniq), draws, np.random.default_rng(seed)))
-    d = ba - bb
-    return {"a": float(va), "b": float(vb), "d": float(va - vb),
-            "d_ci95": [float(np.nanpercentile(d, 2.5)), float(np.nanpercentile(d, 97.5))],
-            "n": int(n.sum()), "n_by_group": n.sum(0).astype(int).tolist()}
+    ba, bb = rate(cluster_weights(len(uniq), draws, np.random.default_rng(seed)))
+    return {
+        "a": float(va),
+        "b": float(vb),
+        "d": float(va - vb),
+        "d_ci95": ci95(ba - bb),
+        "n": int(n.sum()),
+        "n_by_group": n.sum(0).astype(int).tolist(),
+    }
+
+
+def image_weights(clusters, draws, rng):
+    """Per bootstrap draw, how often each image counts when whole clusters (an int per image) are resampled."""
+    nb = int(clusters.max()) + 1
+    for _ in range(draws):
+        yield np.bincount(rng.integers(0, nb, nb), minlength=nb)[clusters].astype(float)
 
 
 def paired_ap(table_a, table_b, clusters, draws=2000, seed=0):
-    """AP of a and b and a - b, resampling clusters (an int per image)."""
-    nb = clusters.max() + 1
-    rng = np.random.default_rng(seed)
+    """AP of a and b and a - b, resampling clusters (an int per image). A table paired with itself differs by zero on
+    every resample, so none is drawn."""
+    diff = [0.0]
+    if table_a is not table_b:
+        diff = [
+            weighted_ap(table_a, w) - weighted_ap(table_b, w)
+            for w in image_weights(clusters, draws, np.random.default_rng(seed))
+        ]
     full = np.ones(len(clusters))
-    diff = [weighted_ap(table_a, w) - weighted_ap(table_b, w)
-            for w in (np.bincount(rng.integers(0, nb, nb), minlength=nb)[clusters].astype(float) for _ in range(draws))]
     a, b = weighted_ap(table_a, full), weighted_ap(table_b, full)
-    return {"a_AP": a, "b_AP": b, "d_AP": a - b, "d_AP_ci95": [float(np.percentile(diff, 2.5)), float(np.percentile(diff, 97.5))],
-            "clusters": int(nb)}
+    return {"a_AP": a, "b_AP": b, "d_AP": a - b, "d_AP_ci95": ci95(diff), "clusters": int(clusters.max()) + 1}

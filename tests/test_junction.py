@@ -1,14 +1,12 @@
 """Junction oracle and the scoring of the junction-label audit, on synthetic detections and answers."""
-import os
+
 import random
-import sys
 
 import torch
+from score_junction_audit import score
 
-from dtsu.junction import audit_estimates, junction_confusion, oracle_frame, self_agreement, stratum_rates, wilson
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
-from score_junction_audit import score  # noqa: E402
+from dtsu.junction import audit_estimates, junction_confusion, oracle_frame, self_agreement, stratum_rates
+from dtsu.stats import wilson
 
 SIZE = (100, 100)
 GT_BOXES = [[10, 10, 20, 20], [50, 50, 60, 60]]  # label J, label N
@@ -17,8 +15,11 @@ GT_J = [True, False]
 
 def dets(junction):
     """Three detections: on the J light, on the N light, and on nothing (cxcywh normalized)."""
-    return {"score": torch.tensor([0.9, 0.8, 0.7]), "junction": torch.tensor(junction),
-            "box": torch.tensor([[0.15, 0.15, 0.1, 0.1], [0.55, 0.55, 0.1, 0.1], [0.85, 0.85, 0.1, 0.1]])}
+    return {
+        "score": torch.tensor([0.9, 0.8, 0.7]),
+        "junction": torch.tensor(junction),
+        "box": torch.tensor([[0.15, 0.15, 0.1, 0.1], [0.55, 0.55, 0.1, 0.1], [0.85, 0.85, 0.1, 0.1]]),
+    }
 
 
 def flags(mode, junction=(0.1, 0.9, 0.9)):
@@ -49,13 +50,6 @@ def test_oracle_on_empty_frame_and_no_labels():
     assert d["junction"].tolist() == [0.0, 0.0, 0.0] and m.tolist() == [-1, -1, -1]
 
 
-def test_wilson_interval():
-    assert wilson(0, 0) is None
-    lo, hi = wilson(30, 35)
-    assert 0.70 < lo < 0.71 and 0.93 < hi < 0.94  # 30 / 35: [0.706, 0.937]
-    assert wilson(35, 35)[1] == 1.0
-
-
 def synthetic(rates, n, seed=0):
     """Pool key and answers where the annotator confirms the label of stratum s with probability rates[s]."""
     rng = random.Random(seed)
@@ -82,22 +76,29 @@ def test_audit_recovers_known_label_quality():
 
 
 def test_unclear_answers_are_left_out_and_qc_is_scored():
-    items = [{"id": "a", "stratum": "A_J", "label": "J", "qc_of": None, "r_call": "N"},
-             {"id": "b", "stratum": "A_J", "label": "J", "qc_of": None, "r_call": "missed"},
-             {"id": "c", "stratum": "A_J", "label": "J", "qc_of": "a", "r_call": "N"}]
+    items = [
+        {"id": "a", "stratum": "A_J", "label": "J", "qc_of": None, "r_call": "N"},
+        {"id": "b", "stratum": "A_J", "label": "J", "qc_of": None, "r_call": "missed"},
+        {"id": "c", "stratum": "A_J", "label": "J", "qc_of": "a", "r_call": "N"},
+    ]
     r = stratum_rates(items, {"a": "J", "b": "unclear", "c": "J"})["A_J"]
     assert (r["sampled"], r["answered"], r["unclear"], r["confirmed"], r["rate"]) == (2, 2, 1, 1, 1.0)
     assert self_agreement(items, {"a": "J", "c": "J"}) == {"pairs": 1, "agreement": 1.0, "kappa": 1.0}
 
 
 def test_score_counts_not_vehicle_signal_as_n_and_compares_r():
-    items = [{"id": "a", "stratum": "B_N", "label": "N", "qc_of": None, "r_call": "J"},
-             {"id": "b", "stratum": "B_N", "label": "N", "qc_of": None, "r_call": "N"},
-             {"id": "c", "stratum": "B_J", "label": "J", "qc_of": None, "r_call": "J"},
-             {"id": "d", "stratum": "R_unlabelled_J", "label": "N", "qc_of": None, "r_call": "J"},
-             {"id": "e", "stratum": "R_unlabelled_J", "label": "N", "qc_of": None, "r_call": "J"}]
-    out = score(items, {"B_N": 100, "B_J": 100, "R_unlabelled_J": 10},
-                {"a": "J", "b": "not_vehicle_signal", "c": "J", "d": "J", "e": "N"})
+    items = [
+        {"id": "a", "stratum": "B_N", "label": "N", "qc_of": None, "r_call": "J"},
+        {"id": "b", "stratum": "B_N", "label": "N", "qc_of": None, "r_call": "N"},
+        {"id": "c", "stratum": "B_J", "label": "J", "qc_of": None, "r_call": "J"},
+        {"id": "d", "stratum": "R_unlabelled_J", "label": "N", "qc_of": None, "r_call": "J"},
+        {"id": "e", "stratum": "R_unlabelled_J", "label": "N", "qc_of": None, "r_call": "J"},
+    ]
+    out = score(
+        items,
+        {"B_N": 100, "B_J": 100, "R_unlabelled_J": 10},
+        {"a": "J", "b": "not_vehicle_signal", "c": "J", "d": "J", "e": "N"},
+    )
     assert out["strata"]["B_N"]["confirmed"] == 1 and out["not_vehicle_signal"]["B_N"] == 1
     assert out["R_vs_annotator"]["B_N"] == {"detected": 2, "agree": 2, "rate": 1.0, "ci95": wilson(2, 2)}
     assert out["datasets"]["B_val"]["label_accuracy_weighted"] == 0.75

@@ -1,2 +1,4 @@
-# keep shell scripts runnable by bash on Windows checkouts
-*.sh text eol=lf
+# text files are stored and checked out with LF on every system (the shell scripts need it)
+* text=auto eol=lf
+*.jpg binary
+*.png binary

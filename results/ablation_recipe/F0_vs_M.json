@@ -1,6 +1,6 @@
 {
  "run": "runs/rfdetr_m_mix",
- "cache": "runs/rfdetr_m_mix\\eval",
+ "cache": "runs/rfdetr_m_mix/eval",
  "resolution": 1024,
  "selection": {
   "epoch": 1,

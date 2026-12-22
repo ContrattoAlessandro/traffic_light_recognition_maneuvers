@@ -8,97 +8,111 @@ scored as in ``dtsu.evaluation``: A val and B val (US rule, camera only and with
 The oracle uses the same labels the metrics are computed from, so it bounds what a better junction head could give
 against those labels; whether the labels are right is the question of the audit (``scripts/make_junction_pool.py``).
 
-    python scripts/junction_oracle.py                      # R, from runs/exp10_eval/R
-    python scripts/junction_oracle.py --out results/junction_oracle.json
+    python scripts/junction_oracle.py
 """
+
 import argparse
-import json
-import os
-import sys
+from collections import Counter
 
 import numpy as np
-import torch
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from dtsu import evaluation, sources  # noqa: E402
-from dtsu.evaluation import frame_stats, junction_lights, kept, to_arrays  # noqa: E402
-from dtsu.experiments import EXPERIMENTS  # noqa: E402
-from dtsu.junction import ORACLE_MODES, junction_confusion, oracle_frame  # noqa: E402
-from dtsu.rules import apply_topology, junction_rule, us_rule  # noqa: E402
-from dtsu.stats import paired_frames  # noqa: E402
-
-
-def load(cache, epoch, tag, n):
-    x = torch.load(os.path.join(cache, f"e{epoch}_{tag}.pt"), weights_only=False)
-    assert len(x) == n, f"{tag}: cache has {len(x)} frames, the set {n}"
-    return x
+from dtsu import sources
+from dtsu.cli import PUBLISHED, inference_options, read_run
+from dtsu.evaluation import (
+    dtld_set,
+    frame_stats,
+    junction_lights,
+    kept,
+    openlane_set,
+    settled_frames,
+    to_arrays,
+    with_topology,
+)
+from dtsu.jsonio import write_json
+from dtsu.junction import ORACLE_MODES, junction_confusion, oracle_frame
+from dtsu.moves_evaluation import open_run
+from dtsu.rules import junction_rule, us_rule
+from dtsu.stats import paired_frames
 
 
 def decode(frames, mode):
-    """frames: (d, gt boxes, gt junction, size, rule) per frame -> per-frame colors and the junction confusion."""
-    colors, conf = [], {"JJ": 0, "JN": 0, "NJ": 0, "NN": 0}
-    for d, gb, gj, size, rule in frames:
-        if mode is not None:
-            d, m = oracle_frame(d, gb, gj, size, mode)
-        else:
-            _, m = oracle_frame(d, gb, gj, size, "matched")  # only for the confusion of R itself
-        for k, v in junction_confusion(d, m, gj).items():
-            conf[k] += v
-        colors.append(rule(junction_lights(d)))
-    return colors, conf
+    """frames: (d, gt boxes, gt junction, size, rule) per frame -> per-frame colors and the junction confusion.
+    mode None: R itself."""
+    colors, confusion = [], Counter(JJ=0, JN=0, NJ=0, NN=0)
+    for d, boxes, junction, size, rule in frames:
+        fixed, m = oracle_frame(d, boxes, junction, size, mode or "matched")
+        used = d if mode is None else fixed
+        confusion.update(junction_confusion(used, m, junction))
+        colors.append(rule(junction_lights(used)))
+    return colors, dict(confusion)
 
 
-def cells(sets, dtld_test, cache, epoch, thr):
-    """name -> (frames for ``decode``, post-processing of the colors, ground-truth arrays, segments)."""
+def oracle_cells(run, sel, sets, dtld_test):
+    """name -> (frames for ``decode``, topology masks or None, ground-truth arrays, segments)."""
+    epoch, thr = sel["epoch"], sel["threshold"]
     out = {}
     for name in ("A_val", "B_val"):
-        recs, masks, gt = sets[name]
-        dets = load(cache, epoch, name, len(recs))
-        size = evaluation._image_size(recs[0]["image"])
-        frames = [(kept(d, thr), [b["box"] for b in r["boxes"]], [bool(b["relevant"]) for b in r["boxes"]], size,
-                   lambda lights, side=r["traffic_side"]: us_rule(lights, side)) for d, r in zip(dets, recs)]
-        seg = np.array([r["segment_id"] for r in recs])
-        out[name + "_camera_only"] = (frames, None, gt, seg)
-        out[name] = (frames, masks, gt, seg)
-    dets = load(cache, epoch, "dtld_test", len(dtld_test))
-    idx = [i for i, r in enumerate(dtld_test) if r["excluded"] is None]
-    frames = [(kept(dets[i], thr), [b["box"] for b in dtld_test[i]["boxes"]], [bool(b["junction"]) for b in dtld_test[i]["boxes"]],
-               sources.DTLD_SIZE, junction_rule) for i in idx]
-    out["DTLD_test"] = (frames, None, to_arrays([dtld_test[i]["color"] for i in idx]), np.array([dtld_test[i]["segment_id"] for i in idx]))
+        recs, masks, truth = sets[name]
+        size = sources.image_size(recs[0]["image"])
+        frames = [
+            (
+                kept(d, thr),
+                [b["box"] for b in r["boxes"]],
+                [bool(b["relevant"]) for b in r["boxes"]],
+                size,
+                lambda lights, side=r["traffic_side"]: us_rule(lights, side),
+            )
+            for d, r in zip(run.frames(epoch, name, recs), recs, strict=True)
+        ]
+        segments = np.array([r["segment_id"] for r in recs])
+        out[name + "_camera_only"] = (frames, None, truth, segments)
+        out[name] = (frames, masks, truth, segments)
+    dets = run.frames(epoch, run.dtld_tag, dtld_test)
+    idx, truth = settled_frames(dtld_test)
+    frames = [
+        (
+            kept(dets[i], thr),
+            [b["box"] for b in dtld_test[i]["boxes"]],
+            [bool(b["junction"]) for b in dtld_test[i]["boxes"]],
+            sources.DTLD_SIZE,
+            junction_rule,
+        )
+        for i in idx
+    ]
+    out["DTLD_test"] = (frames, None, truth, np.array([dtld_test[i]["segment_id"] for i in idx]))
     return out
 
 
-def score(frames, masks, gt, mode):
-    colors, conf = decode(frames, mode)
-    if masks is not None:
-        colors = [apply_topology(c, m) for c, m in zip(colors, masks)]
-    return frame_stats(*to_arrays(colors), *gt), conf
+def score(frames, masks, truth, mode):
+    colors, confusion = decode(frames, mode)
+    return frame_stats(*to_arrays(colors if masks is None else with_topology(colors, masks)), *truth), confusion
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--model", default="R", help="a model of dtsu.experiments (its published run and selection)")
-    ap.add_argument("--cache", default=None, help="detection cache (default runs/exp10_eval/<model> for R)")
+    ap.add_argument("--result", default=PUBLISHED["R"][0], help="result file of a factorized run")
     ap.add_argument("--out", default="results/junction_oracle.json")
+    inference_options(ap)
     args = ap.parse_args()
-    exp = EXPERIMENTS[args.model]
-    epoch, thr = exp.selection
-    cache = args.cache or os.path.join("runs", "exp10_eval", args.model)
+    r = read_run(args.result)
 
-    sets, _, dtld_test = evaluation.evaluation_sets()
-    out = {"model": args.model, "run": exp.run, "cache": cache, "epoch": epoch, "threshold": thr, "cells": {}}
-    for name, (frames, masks, gt, seg) in cells(sets, dtld_test, cache, epoch, thr).items():
+    sets = {n: openlane_set(n) for n in ("A_val", "B_val")}
+    cells = oracle_cells(open_run("R", r, args.workers, args.device), r["selection"], sets, dtld_set("test"))
+    out = {"model": "R", "run": r["run"], "cache": r["cache"], **r["selection"], "cells": {}}
+    for name, (frames, masks, gt, seg) in cells.items():
         base, conf = score(frames, masks, gt, None)
         cell = {"frames": len(frames), "R": {**base[3], "junction_confusion": conf}}
         for mode in ORACLE_MODES:
             st, _ = score(frames, masks, gt, mode)
             cell[mode] = {**st[3], "vs_R": paired_frames(st[:3], base[:3], seg)}
         out["cells"][name] = cell
-        print(f"{name}: R TSS {base[3]['tss']:.4f} FG {base[3]['false_go']:.4f} | " + " | ".join(
-            f"{m} {cell[m]['tss']:.4f} / {cell[m]['false_go']:.4f}" for m in ORACLE_MODES) + f" | confusion {conf}", flush=True)
-    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    with open(args.out, "w") as f:
-        json.dump(out, f, indent=1)
+        print(
+            f"{name}: R TSS {base[3]['tss']:.4f} FG {base[3]['false_go']:.4f} | "
+            + " | ".join(f"{m} {cell[m]['tss']:.4f} / {cell[m]['false_go']:.4f}" for m in ORACLE_MODES)
+            + f" | confusion {conf}",
+            flush=True,
+        )
+    write_json(args.out, out)
     print("wrote", args.out)
 
 

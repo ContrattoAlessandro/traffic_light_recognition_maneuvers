@@ -1,9 +1,42 @@
 cff-version: 1.2.0
-message: "If you use this code, please cite it as below."
-title: "Maneuver-level traffic signal understanding with a factorized, partially supervised traffic light detector"
+message: "If you use this code, please cite it as below, together with the task paper and the datasets."
+type: software
+title: "Maneuver-Level Traffic Signal Understanding: Code and Reproduction Package"
+abstract: >-
+  A detector that reads the pictogram, the color and the junction relevance of every traffic light in a front-camera
+  image with a factorized head trained on partially labelled datasets, and fixed traffic rules that turn these
+  attributes into a signal color and a stop or go decision for each ego maneuver. The package holds the training and
+  evaluation code, the splits and hand labels, every result file and the research log.
 authors:
   - family-names: Contratto
     given-names: Alessandro
+version: 1.0.0
+keywords:
+  - traffic light recognition
+  - autonomous driving
+  - object detection
+  - partial labels
 repository-code: "https://github.com/ContrattoAlessandro/traffic_light_recognition_maneuvers"
 license: MIT
-type: software
+references:
+  - type: article
+    title: "One Perception, All Maneuvers: Directional Traffic Signal Understanding for Maneuver-Level Signal Intent Prediction"
+    authors:
+      - family-names: Zou
+        given-names: Ang
+      - family-names: Zheng
+        given-names: Runzhe
+      - family-names: Li
+        given-names: Zhigang
+      - family-names: Yang
+        given-names: Zhen
+      - family-names: Han
+        given-names: Xia
+      - family-names: Li
+        given-names: Xuewei
+      - family-names: Qin
+        given-names: Zequn
+      - family-names: Li
+        given-names: Xi
+    year: 2026
+    url: "https://arxiv.org/abs/2609.32316"

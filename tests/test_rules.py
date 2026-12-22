@@ -1,4 +1,5 @@
 """Traffic rules that turn per-light attributes into per-maneuver colors."""
+
 from dtsu.rules import apply_topology, class_name, ground_truth, junction_rule, parse, us_rule
 
 
@@ -27,7 +28,11 @@ def test_junction_rule_highest_score_wins_and_unknown_is_round():
 def test_us_rule_right_needs_its_own_arrow_and_left_follows_straight():
     assert us_rule([("circle", "red", 0.9)]) == {"straight": "red", "left": "red", "right": "none"}
     assert us_rule([("circle", "red", 0.9), ("arrow_right", "green", 0.5)])["right"] == "green"
-    assert us_rule([("arrow_straight", "green", 0.9), ("arrow_left", "red", 0.5)]) == {"straight": "green", "left": "red", "right": "none"}
+    assert us_rule([("arrow_straight", "green", 0.9), ("arrow_left", "red", 0.5)]) == {
+        "straight": "green",
+        "left": "red",
+        "right": "none",
+    }
 
 
 def test_us_rule_mirrors_in_left_hand_traffic():
@@ -43,8 +48,11 @@ def test_apply_topology():
 
 
 def test_ground_truth():
-    b = lambda p, c, j=True: {"picto": p, "color": c, "junction": j}
-    assert ground_truth([b("circle", "red"), b("arrow_left", "green")]) == ({"straight": "red", "left": "green", "right": "red"}, None)
-    assert ground_truth([b("circle", "red"), b("circle", "green")]) == (None, "circles disagree")
-    assert ground_truth([b("arrow_left", "red"), b("arrow_left", "green")]) == (None, "arrows disagree")
-    assert ground_truth([b("circle", "red", False)]) == (None, "no junction light")
+    def light(picto, color, junction=True):
+        return {"picto": picto, "color": color, "junction": junction}
+
+    truth = {"straight": "red", "left": "green", "right": "red"}
+    assert ground_truth([light("circle", "red"), light("arrow_left", "green")]) == (truth, None)
+    assert ground_truth([light("circle", "red"), light("circle", "green")]) == (None, "circles disagree")
+    assert ground_truth([light("arrow_left", "red"), light("arrow_left", "green")]) == (None, "arrows disagree")
+    assert ground_truth([light("circle", "red", False)]) == (None, "no junction light")

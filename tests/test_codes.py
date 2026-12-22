@@ -1,4 +1,5 @@
 """The attribute code shared by R's and M's box detections, and the JSON helpers."""
+
 import torch
 
 from dtsu.jsonio import read_json, read_jsonl, write_jsonl
@@ -7,7 +8,9 @@ from dtsu.rules import LAMP_COLORS, PICTOGRAMS
 
 
 def test_code_round_trip():
-    p, j, c = torch.meshgrid(torch.arange(len(PICTOGRAMS)), torch.arange(2), torch.arange(len(LAMP_COLORS)), indexing="ij")
+    p, j, c = torch.meshgrid(
+        torch.arange(len(PICTOGRAMS)), torch.arange(2), torch.arange(len(LAMP_COLORS)), indexing="ij"
+    )
     code = encode_code(p.flatten(), j.flatten(), c.flatten())
     assert len(set(code.tolist())) == len(code)  # one code per attribute triple
     dp, dc, dj = decode_code(code)

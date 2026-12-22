@@ -52,7 +52,7 @@
    {
     "result": "results/seeds/M_seed1.json",
     "run": "runs/M_seed1",
-    "cache": "runs/M_seed1\\eval",
+    "cache": "runs/M_seed1/eval",
     "selection": {
      "epoch": 3,
      "threshold": 0.3
@@ -61,7 +61,7 @@
    {
     "result": "results/seeds/M_seed2.json",
     "run": "runs/M_seed2",
-    "cache": "runs/M_seed2\\eval",
+    "cache": "runs/M_seed2/eval",
     "selection": {
      "epoch": 1,
      "threshold": 0.25

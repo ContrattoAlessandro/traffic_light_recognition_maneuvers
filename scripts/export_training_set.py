@@ -12,58 +12,90 @@ OpenLane-V2 A tune + B tune. Images are referenced by absolute path, not copied.
 
 Usage: python scripts/export_training_set.py --out data/train_full [--sources dtld atlas openlane bdd]
 """
+
 import argparse
-import collections
-import json
 import os
-import sys
+from collections import Counter
 
-from PIL import Image
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from dtsu import sources  # noqa: E402
-from dtsu.jsonio import read_jsonl  # noqa: E402
-from dtsu.rules import PICTOGRAMS, STATE, UNKNOWN, class_name  # noqa: E402
+from dtsu import coco, sources
+from dtsu.jsonio import read_jsonl, write_json
+from dtsu.rules import PICTOGRAMS, STATE, UNKNOWN, class_name, parse
 
 SOURCES = ("dtld", "atlas", "openlane", "bdd")
 
 
-def dtld(split):
-    return [{"source": "dtld", "image": r["image"], "size": sources.DTLD_SIZE,
-             "boxes": [(b["box"], class_name(b["picto"], b["junction"], b["color"])) for b in r["boxes"]]}
-            for r in read_jsonl(sources.dtld_junction_path(split))]
+# ------------------------------------------------------------------ every source as frames {source, image, size, boxes}
+def dtld(part):
+    return [
+        {
+            "source": "dtld",
+            "image": r["image"],
+            "size": sources.DTLD_SIZE,
+            "boxes": [(b["box"], class_name(b["picto"], b["junction"], b["color"])) for b in r["boxes"]],
+        }
+        for r in read_jsonl(sources.dtld_junction_path(part))
+    ]
 
 
 def atlas():
-    held = sources.atlas_heldout_sessions()
+    held_out = sources.atlas_heldout_sessions()
+    return [
+        {
+            "source": "atlas",
+            "image": r["image"],
+            "size": r["size"],
+            "boxes": [
+                (lamp["box"], class_name(lamp["pictogram"], None, STATE[lamp["state"]]))
+                for lamp in r["lamps"]
+                if lamp["pictogram"] in PICTOGRAMS and lamp["state"] in STATE
+            ],
+        }
+        for r in sources.atlas_train_frames()
+        if r["session"] not in held_out
+    ]
+
+
+def openlane(part):
     out = []
-    for r in sources.atlas_train_frames():
-        if r["session"] in held:
-            continue
-        boxes = [(lp["box"], class_name(lp["pictogram"], None, STATE[lp["state"]])) for lp in r["lamps"]
-                 if lp["pictogram"] in PICTOGRAMS and lp["state"] in STATE]
-        out.append({"source": "atlas", "image": r["image"], "size": r["size"], "boxes": boxes})
-    return out
-
-
-def openlane(split):
-    out, sizes = [], {}
     for s in ("A", "B"):
-        lab, root = sources.openlane_sets()[f"{s}_{split}"]
-        for r in sources.load_records(lab, root):
-            path = os.path.abspath(os.path.join(root, r["image"]))
-            if root not in sizes:
-                with Image.open(path) as im:
-                    sizes[root] = im.size
-            out.append({"source": f"openlane_{s}", "image": path, "size": sizes[root],
-                        "boxes": [(b["box"], class_name(UNKNOWN, b["relevant"], b["color"])) for b in r["boxes"]]})
+        records = sources.load_records(*sources.openlane_sets()[f"{s}_{part}"])
+        size = sources.image_size(records[0]["image"])
+        out += [
+            {
+                "source": f"openlane_{s}",
+                "image": r["image"],
+                "size": size,
+                "boxes": [(b["box"], class_name(UNKNOWN, b["relevant"], b["color"])) for b in r["boxes"]],
+            }
+            for r in records
+        ]
     return out
 
 
 def bdd():
-    return [{"source": "bdd", "image": r["image"], "size": r["size"],
-             "boxes": [(lp["box"], class_name(UNKNOWN, None, STATE[lp["state"]])) for lp in r["lamps"]]}
-            for r in sources.bdd_train_frames() if r["lamps"] and all(lp["state"] in STATE for lp in r["lamps"])]
+    return [
+        {
+            "source": "bdd",
+            "image": r["image"],
+            "size": r["size"],
+            "boxes": [(lamp["box"], class_name(UNKNOWN, None, STATE[lamp["state"]])) for lamp in r["lamps"]],
+        }
+        for r in sources.bdd_train_frames()
+        if r["lamps"] and all(lamp["state"] in STATE for lamp in r["lamps"])
+    ]
+
+
+def summary(frames):
+    """Frames and boxes per source, and how many boxes have a pictogram and a junction label."""
+    names = [name for f in frames for _, name in f["boxes"]]
+    labelled = {
+        "pictogram": sum(parse(n)[0] != UNKNOWN for n in names),
+        "junction": sum(parse(n)[1] is not None for n in names),
+    }
+    return (
+        f"{len(frames)} images {dict(Counter(f['source'] for f in frames))}, "
+        f"{len(names)} boxes {dict(Counter(f['source'] for f in frames for _ in f['boxes']))}, labelled {labelled}"
+    )
 
 
 def main():
@@ -74,37 +106,18 @@ def main():
     args = ap.parse_args()
 
     readers = {"dtld": lambda: dtld("fit"), "atlas": atlas, "openlane": lambda: openlane("fit"), "bdd": bdd}
-    folders = {"train": {s: readers[s]() for s in SOURCES if s in args.sources},
-               "valid": {"dtld": dtld("tune"), "openlane": openlane("tune")}}
-    if args.limit:
-        folders = {k: {s: v[: args.limit] for s, v in f.items()} for k, f in folders.items()}
-    folders = {k: [r for v in f.values() for r in v] for k, f in folders.items()}
-    class_names = sorted({c for k in folders for r in folders[k] for _, c in r["boxes"]})
+    splits = {
+        "train": [readers[s]()[: args.limit] for s in SOURCES if s in args.sources],
+        "valid": [dtld("tune")[: args.limit], openlane("tune")[: args.limit]],
+    }
+    splits = {split: [f for frames in parts for f in frames] for split, parts in splits.items()}
+    class_names = sorted({name for frames in splits.values() for f in frames for _, name in f["boxes"]})
     print(f"sources {args.sources}: {len(class_names)} classes")
-    for k, recs in folders.items():
-        images, anns = [], []
-        for i, r in enumerate(recs):
-            images.append({"id": i, "file_name": r["image"], "width": r["size"][0], "height": r["size"][1]})
-            for (x1, y1, x2, y2), c in r["boxes"]:
-                anns.append({"id": len(anns), "image_id": i, "category_id": class_names.index(c),
-                             "bbox": [x1, y1, x2 - x1, y2 - y1], "area": (x2 - x1) * (y2 - y1), "iscrowd": 0})
-        os.makedirs(os.path.join(args.out, k), exist_ok=True)
-        with open(os.path.join(args.out, k, "_annotations.coco.json"), "w") as f:
-            json.dump({"images": images, "annotations": anns,
-                       "categories": [{"id": i, "name": n, "supercategory": "light"} for i, n in enumerate(class_names)]}, f)
-        frames = collections.Counter(r["source"] for r in recs)
-        boxes = collections.Counter(r["source"] for r in recs for _ in r["boxes"])
-        labelled = collections.Counter()
-        for r in recs:
-            for _, c in r["boxes"]:
-                p, j, _ = c.split("|")
-                labelled["pictogram"] += p != UNKNOWN
-                labelled["junction"] += j != UNKNOWN
-        print(f"{k}: {len(images)} images {dict(frames)}, {len(anns)} boxes {dict(boxes)}, labelled {dict(labelled)}")
-    with open(os.path.join(args.out, "class_names.json"), "w") as f:
-        json.dump(class_names, f, indent=0)
-    with open(os.path.join(args.out, "export.json"), "w") as f:
-        json.dump({"sources": args.sources, "limit": args.limit}, f, indent=1)
+    for split, frames in splits.items():
+        coco.write_split(args.out, split, frames, class_names)
+        print(f"{split}: {summary(frames)}")
+    coco.write_class_names(args.out, class_names)
+    write_json(os.path.join(args.out, "export.json"), {"sources": args.sources, "limit": args.limit})
 
 
 if __name__ == "__main__":

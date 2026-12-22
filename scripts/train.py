@@ -1,6 +1,6 @@
-"""Train the factorized RF-DETR R (one light class + pictogram / color / junction heads, ``dtsu.factorized``), or the baseline M.
+"""Train R, the factorized RF-DETR (one light class + pictogram / color / junction heads), or the baseline M.
 
-RF-DETR's own recipe (optimizer, lr schedule, EMA, losses) is kept, except:
+R's head and loss are in ``dtsu.factorized``. RF-DETR's recipe (optimizer, lr schedule, EMA, losses) is kept, except:
 - no random crop and no multi-scale: a crop can cut out the light that sets a maneuver's label; one square input
   resolution (``--resolution``);
 - brightness / contrast jitter (``Photometric``), inserted into RF-DETR's torchvision train pipeline;
@@ -19,22 +19,20 @@ The main model R: python scripts/train.py --dataset-dir data/train_full --out-di
 The baseline M: python scripts/train.py --moves --dataset-dir data/train_moves --out-dir runs/M --resolution 1024 \
     --epochs 4 --batch-size 4 --grad-accum 4
 """
+
 import argparse
-import collections
-import json
 import os
 import random
-import sys
 import time
+from collections import Counter
 
 import torch
 from PIL import ImageEnhance
 from pytorch_lightning import Callback
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from dtsu import factorized  # noqa: E402
-from dtsu.jsonio import read_json  # noqa: E402
-from dtsu.rules import UNKNOWN, parse  # noqa: E402
+from dtsu import coco, factorized
+from dtsu.jsonio import read_json, write_json
+from dtsu.rules import UNKNOWN, parse
 
 VARIANTS = ("RFDETRNano", "RFDETRSmall", "RFDETRMedium", "RFDETRLarge")
 
@@ -85,16 +83,21 @@ class SaveEMAEachEpoch(Callback):
     def on_train_epoch_end(self, trainer, pl_module):
         from rfdetr.training.callbacks.coco_eval import _get_ema_inner_module
 
-        print(f"[epoch {trainer.current_epoch}] {time.time() - self.t0:.0f}s incl. val, {trainer.num_training_batches} batches, "
-              f"peak mem {torch.cuda.max_memory_allocated() / 2**30:.2f} GiB", flush=True)
+        print(
+            f"[epoch {trainer.current_epoch}] {time.time() - self.t0:.0f}s incl. val, "
+            f"{trainer.num_training_batches} batches, peak mem {torch.cuda.max_memory_allocated() / 2**30:.2f} GiB",
+            flush=True,
+        )
         net = pl_module.model
         for cb in trainer.callbacks:
             inner = _get_ema_inner_module(cb)
             if inner is not None:
                 net = inner.model
         if trainer.is_global_zero:
-            torch.save({"model": net.state_dict(), "epoch": trainer.current_epoch},
-                       os.path.join(self.out_dir, f"epoch_{trainer.current_epoch}_ema.pth"))
+            torch.save(
+                {"model": net.state_dict(), "epoch": trainer.current_epoch},
+                os.path.join(self.out_dir, f"epoch_{trainer.current_epoch}_ema.pth"),
+            )
         if self.stop_after is not None and trainer.current_epoch + 1 >= self.stop_after:
             trainer.should_stop = True
 
@@ -110,15 +113,21 @@ class Factorize(Callback):
         factorized.factorize(net)
         net.to(next(net.backbone.parameters()).device)
         factorized.factorize_criterion(pl_module.criterion, self.class_names, class_weights=self.class_weights)
-        print(f"factorized head: {type(net).__name__}, criterion {type(pl_module.criterion).__name__}, losses "
-              f"{pl_module.criterion.losses}, {len(self.class_names)} attribute classes, class weights {self.class_weights}", flush=True)
+        print(
+            f"factorized head: {type(net).__name__}, criterion {type(pl_module.criterion).__name__}, "
+            f"losses {pl_module.criterion.losses}, {len(self.class_names)} attribute classes, "
+            f"class weights {self.class_weights}",
+            flush=True,
+        )
 
 
 def patch_rfdetr(out_dir, class_names, class_weights=None, flip_perm=None, stop_after=None):
-    import rfdetr.datasets.coco as coco
+    """Adds the augmentations to RF-DETR's train pipeline and the callbacks to its trainer. class_names None: the
+    baseline M, which keeps RF-DETR's own head."""
+    import rfdetr.datasets.coco as rfdetr_coco
     import rfdetr.training as training
 
-    build_pipeline = coco._build_torchvision_pipeline
+    build_pipeline = rfdetr_coco._build_torchvision_pipeline
 
     def pipeline(image_set, *args, **kwargs):
         pipe = build_pipeline(image_set, *args, **kwargs)
@@ -130,12 +139,12 @@ def patch_rfdetr(out_dir, class_names, class_weights=None, flip_perm=None, stop_
                 pipe.transforms.insert(1, FlipSwap(flip_perm))
         return pipe
 
-    coco._build_torchvision_pipeline = pipeline
+    rfdetr_coco._build_torchvision_pipeline = pipeline
     build_trainer = training.build_trainer
 
     def build_trainer_with_callbacks(*args, **kwargs):
         trainer = build_trainer(*args, **kwargs)
-        if class_names is not None:  # None: the baseline M keeps RF-DETR's own head
+        if class_names is not None:
             trainer.callbacks.insert(0, Factorize(class_names, class_weights))
         trainer.callbacks.append(SaveEMAEachEpoch(out_dir, stop_after))
         return trainer
@@ -146,22 +155,21 @@ def patch_rfdetr(out_dir, class_names, class_weights=None, flip_perm=None, stop_
 def train_counts(dataset_dir, classes, perm=None):
     """Pictogram and color box counts of train/ (labelled boxes only); with the flip permutation, the expected
     counts after a flip with p = 0.5 (half of each class moves to its mirror)."""
-    coco_json = read_json(os.path.join(dataset_dir, "train", "_annotations.coco.json"))
-    n = collections.Counter(a["category_id"] for a in coco_json["annotations"])
+    n = Counter(a["category_id"] for a in read_json(coco.annotation_file(dataset_dir, "train"))["annotations"])
     if perm is not None:
-        flipped = collections.Counter()
+        flipped = Counter()
         for k, v in n.items():
             flipped[k] += v / 2
             flipped[perm[k]] += v / 2
         n = flipped
-    out = {"picto": collections.Counter(), "color": collections.Counter()}
+    out = {"picto": Counter(), "color": Counter()}
     for k, v in n.items():
         p, _, c = parse(classes[k])
         if p != UNKNOWN:
             out["picto"][p] += v
         if c != UNKNOWN:
             out["color"][c] += v
-    return {h: dict(sorted(d.items(), key=lambda x: -x[1])) for h, d in out.items()}
+    return {head: dict(counts.most_common()) for head, counts in out.items()}
 
 
 def main():
@@ -179,8 +187,15 @@ def main():
     ap.add_argument("--grad-ckpt", action="store_true", help="gradient checkpointing (less memory, slower)")
     ap.add_argument("--stop-after", type=int, help="end after this many epochs (resumable to --epochs)")
     ap.add_argument("--resume", help="a full Lightning checkpoint, e.g. <out-dir>/last.ckpt")
-    ap.add_argument("--class-weights", type=float, metavar="POWER", help="weight the pictogram / color cross-entropy by n_c ** -POWER")
-    ap.add_argument("--flip-swap", action="store_true", help="horizontal flip p = 0.5 that swaps the left / right arrow labels")
+    ap.add_argument(
+        "--class-weights",
+        type=float,
+        metavar="POWER",
+        help="weight the pictogram / color cross-entropy by n_c ** -POWER",
+    )
+    ap.add_argument(
+        "--flip-swap", action="store_true", help="horizontal flip p = 0.5 that swaps the left / right arrow labels"
+    )
     ap.add_argument("--seed", type=int, help="RF-DETR training seed")
     ap.add_argument("--moves", action="store_true", help="train the baseline M (joint classes, RF-DETR's own head)")
     args = ap.parse_args()
@@ -198,20 +213,31 @@ def main():
     if args.class_weights is not None:
         info["class_counts"] = train_counts(args.dataset_dir, classes, perm)
         weights = info["class_weights"] = factorized.class_weights(info["class_counts"], args.class_weights)
-    with open(os.path.join(args.out_dir, "args.json"), "w") as f:
-        json.dump({**vars(args), **info}, f, indent=1)
+    write_json(os.path.join(args.out_dir, "args.json"), {**vars(args), **info})
     patch_rfdetr(args.out_dir, classes, weights, perm, args.stop_after)
 
     import rfdetr
 
     model = getattr(rfdetr, args.variant)(gradient_checkpointing=args.grad_ckpt)
     model.train(
-        dataset_dir=args.dataset_dir, output_dir=args.out_dir, resolution=args.resolution, epochs=args.epochs,
-        batch_size=args.batch_size, grad_accum_steps=args.grad_accum, lr=args.lr, lr_encoder=args.lr_encoder,
-        num_workers=args.workers, aug_config={}, augmentation_backend="torchvision", scale_jitter=False,
-        multi_scale=False, square_resize_div_64=True,
+        dataset_dir=args.dataset_dir,
+        output_dir=args.out_dir,
+        resolution=args.resolution,
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        grad_accum_steps=args.grad_accum,
+        lr=args.lr,
+        lr_encoder=args.lr_encoder,
+        num_workers=args.workers,
+        aug_config={},
+        augmentation_backend="torchvision",
+        scale_jitter=False,
+        multi_scale=False,
+        square_resize_div_64=True,
         checkpoint_interval=1000,  # last.ckpt (full state, for resuming) is still written every epoch
-        progress_bar=None, tensorboard=False, resume=args.resume,
+        progress_bar=None,
+        tensorboard=False,
+        resume=args.resume,
         **({"seed": args.seed} if args.seed is not None else {}),
     )
 

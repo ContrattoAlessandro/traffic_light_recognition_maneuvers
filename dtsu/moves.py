@@ -9,15 +9,16 @@ directly, where R reads the pictogram and the junction and lets a fixed rule ass
 the highest-scoring light wins. Ground-truth boxes through it reproduce every label of the benchmark, so all of M's
 errors are detection, class and relevance errors.
 """
+
 import os
 
 import torch
 from torch.utils.data import DataLoader
-from torchvision.ops import box_convert, nms
 
 from . import DIRECTIONS
+from .boxes import suppress, to_xyxy
 from .jsonio import read_json
-from .model import MIN_SCORE, NMS_IOU, _Frames, _Sized, encode_code, run_args
+from .model import MIN_SCORE, Frames, build_network, ema_weights, encode_code, run_args, suppressed_boxes
 from .rules import LAMP_COLORS, PICTOGRAMS
 
 IRRELEVANT = "irrelevant"
@@ -52,6 +53,7 @@ def assign_scored(dets, side="right", near_turn="dedicated"):
     return {d: out[d] or "none" for d in DIRECTIONS}
 
 
+# ------------------------------------------------------------------ the model and its detections
 def class_names(run):
     """The class list of a run's training export (``scripts/export_moves_set.py``)."""
     return read_json(os.path.join(run_args(run)["dataset_dir"], "class_names.json"))
@@ -62,49 +64,45 @@ def is_moves_run(run):
 
 
 def load_model(run, epoch, device="cuda"):
-    """The EMA weights of one epoch of an M run, in eval mode."""
-    import rfdetr
-
-    args = run_args(run)
-    n = len(class_names(run))
-    net = getattr(rfdetr, args["variant"])(resolution=args["resolution"], num_classes=n, pretrain_weights=None).model.model
-    net.load_state_dict(torch.load(os.path.join(run, f"epoch_{epoch}_ema.pth"), map_location="cpu", weights_only=False)["model"])
+    """M with the EMA weights of one epoch, on ``device``, in eval mode."""
+    net = build_network(run, num_classes=len(class_names(run)))
+    net.load_state_dict(ema_weights(run, epoch))
     return net.to(device).eval()
 
 
 @torch.no_grad()
 def detect(net, images, n_classes):
-    """Per query: class index, score (top class probability) and normalized cxcywh box."""
-    with torch.autocast("cuda", dtype=torch.bfloat16, enabled=images.is_cuda):
+    """Per query: class index, score (top class probability) and normalized cxcywh box. bf16 autocast on CUDA only."""
+    with torch.autocast(images.device.type, dtype=torch.bfloat16, enabled=images.is_cuda):
         out = net(images)
-    if isinstance(out, tuple):
-        out = {"pred_boxes": out[0], "pred_logits": out[1]}
     score, cls = out["pred_logits"].float()[..., :n_classes].sigmoid().max(-1)
     return cls.cpu(), score.cpu(), out["pred_boxes"].float().cpu()
 
 
 @torch.no_grad()
-def frame_detections(net, paths, res, n_classes, workers=6, batch_size=8, device="cuda"):
+def frame_detections(net, paths, resolution, n_classes, workers=6, batch_size=8, device="cuda"):
     """Per image every query scoring above MIN_SCORE: (class, score, cxcywh box); thresholding and NMS at decoding."""
     out = []
-    for x in DataLoader(_Frames(paths, res), batch_size=batch_size, num_workers=workers):
-        cls, score, boxes = detect(net, x.to(device), n_classes)
-        for c, s, b in zip(cls, score, boxes):
+    for images, _ in DataLoader(Frames(paths, resolution), batch_size=batch_size, num_workers=workers):
+        for c, s, b in zip(*detect(net, images.to(device, non_blocking=True), n_classes), strict=True):
             k = s > MIN_SCORE
             out.append((c[k], s[k], b[k]))
     return out
 
 
+def kept(det, threshold):
+    """One frame's (class, score, cxcywh box) above the threshold after class-agnostic NMS."""
+    k = det[1] > threshold
+    cls, score, boxes = (v[k] for v in det)
+    k = suppress(to_xyxy(boxes), score)
+    return cls[k], score[k], boxes[k]
+
+
 def frame_colors(det, names, threshold, side="right", near_turn="dedicated"):
     """One frame's cached detections -> per-maneuver colors."""
-    cls, score, boxes = det
-    keep = score > threshold
-    cls, score, boxes = cls[keep], score[keep], boxes[keep]
-    if len(score):
-        k = nms(box_convert(boxes, "cxcywh", "xyxy"), score, NMS_IOU)
-        cls, score = cls[k], score[k]
+    cls, score, _ = kept(det, threshold)
     dets = []
-    for c, s in zip(cls.tolist(), score.tolist()):
+    for c, s in zip(cls.tolist(), score.tolist(), strict=True):
         moves, color = parse_class(names[c])
         if moves is not None:
             dets.append((moves, color, s))
@@ -123,16 +121,12 @@ def attribute_codes(names):
     return torch.tensor(out)
 
 
-@torch.no_grad()
-def box_detections(net, paths, res, names, workers=6, batch_size=8, device="cuda"):
-    """Per image, after class-agnostic NMS: (attribute code, score, xyxy pixel box), as ``dtsu.model.box_detections``."""
-    codes, out = attribute_codes(names), []
-    for x, sizes in DataLoader(_Sized(paths, res), batch_size=batch_size, num_workers=workers):
-        cls, score, boxes = detect(net, x.to(device), len(names))
-        for i, (w, h) in enumerate(sizes):
-            k = score[i] > MIN_SCORE
-            b = box_convert(boxes[i][k], "cxcywh", "xyxy") * torch.tensor([w, h, w, h])
-            s = score[i][k]
-            keep = nms(b, s, NMS_IOU) if len(s) else torch.zeros(0, dtype=torch.long)
-            out.append((codes[cls[i][k][keep]], s[keep], b[keep]))
-    return out
+def box_detections(net, paths, resolution, names, **kwargs):
+    """``dtsu.model.suppressed_boxes`` of M."""
+    codes = attribute_codes(names)
+
+    def predict(images):
+        cls, score, boxes = detect(net, images, len(names))
+        return codes[cls], score, boxes
+
+    return suppressed_boxes(predict, paths, resolution, **kwargs)

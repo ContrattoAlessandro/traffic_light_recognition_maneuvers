@@ -1,7 +1,7 @@
 {
  "model": "R",
  "run": "runs/exp10_R",
- "cache": "runs\\exp10_eval\\R",
+ "cache": "runs/exp10_eval/R",
  "epoch": 2,
  "threshold": 0.35,
  "cells": {

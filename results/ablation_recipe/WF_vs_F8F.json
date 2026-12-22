@@ -1,6 +1,6 @@
 {
  "run": "runs/exp9_WF",
- "cache": "runs/exp9_WF\\eval",
+ "cache": "runs/exp9_WF/eval",
  "resolution": 1024,
  "selection": {
   "epoch": 4,

@@ -8,11 +8,11 @@
 # a crash with the same command (the protocol: a crashed run is resumed with the same settings, never replaced).
 # M's seeds are trained with tools/train_rfdetr.py of tag pre-cleanup, as the protocol fixed before any seed run:
 #   git worktree add runs/pre_cleanup_code pre-cleanup
-# (scripts/train.py --moves builds the same training; README, "Reproducing").
+# (scripts/train.py --moves builds the same training; docs/REPRODUCING.md).
 # Progress: runs/seeds_queue.log. The scores are read only once all six runs exist (scripts/compare_runs.py).
 set -u
 cd "$(dirname "$0")/.."
-: "${DATASETS:?set DATASETS to the folder of the source datasets (README, Reproducing)}"
+: "${DATASETS:?set DATASETS to the folder of the source datasets (docs/REPRODUCING.md)}"
 export DATASETS PYTHONUTF8=1 PYTHONIOENCODING=utf-8
 PRE_CLEANUP=${PRE_CLEANUP:-runs/pre_cleanup_code}
 if [ -x .venv/Scripts/python ]; then PY=.venv/Scripts/python; elif [ -x .venv/bin/python ]; then PY=.venv/bin/python; else PY=python; fi

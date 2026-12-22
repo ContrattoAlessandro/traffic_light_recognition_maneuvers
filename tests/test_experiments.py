@@ -1,13 +1,14 @@
 """The registry of the paper's models: every ablation step changes exactly what it claims, and the commands built
 from it are those that produced the published runs."""
+
 import os
+from itertools import pairwise
 
 import pytest
 
 from dtsu.experiments import EXPERIMENTS, RESULTS, SOURCES, STEPS, differences, step_command, train_command
 from dtsu.jsonio import read_json
-
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from dtsu.paths import REPO
 
 
 @pytest.mark.parametrize("step", STEPS, ids=lambda s: f"{s.new}-{s.old}")
@@ -24,7 +25,7 @@ def test_main_chain_reaches_R_one_change_at_a_time():
             break
         name = prev[0]
     assert chain[::-1] == ["M", "F0", "F7", "F8", "W", "WF", "R"]
-    assert all(len(differences(a, b)) == 1 for a, b in zip(chain[:-2], chain[1:-1]))  # all but M -> F0
+    assert all(len(differences(new, old)) == 1 for new, old in pairwise(chain[:-1]))  # all but M -> F0
 
 
 def test_flip_without_weights_closes_the_square():
@@ -35,16 +36,46 @@ def test_flip_without_weights_closes_the_square():
 
 def test_R_is_the_documented_recipe():
     r = EXPERIMENTS["R"]
-    assert (r.sources, r.resolution, r.epochs, r.class_weights, r.flip_swap, r.seeds) == (SOURCES, 1280, 5, 0.5, True, (0, 1, 2))
+    assert (r.sources, r.resolution, r.epochs, r.class_weights, r.flip_swap, r.seeds) == (
+        SOURCES,
+        1280,
+        5,
+        0.5,
+        True,
+        (0, 1, 2),
+    )
     assert r.selection == (2, 0.35)
 
 
 def test_train_command_matches_the_seed_runs():
     """The command of runs/seeds_queue.sh (publication protocol) for R seed 1."""
     cmd = train_command(EXPERIMENTS["R"], 1)
-    assert cmd == ["scripts/train.py", "--dataset-dir", "data/train_full", "--out-dir", "runs/R_seed1", "--variant", "RFDETRMedium",
-                   "--resolution", "1280", "--epochs", "5", "--batch-size", "4", "--grad-accum", "4", "--lr", "1e-4",
-                   "--lr-encoder", "1.5e-4", "--class-weights", "0.5", "--flip-swap", "--seed", "1"]
+    assert cmd == [
+        "scripts/train.py",
+        "--dataset-dir",
+        "data/train_full",
+        "--out-dir",
+        "runs/R_seed1",
+        "--variant",
+        "RFDETRMedium",
+        "--resolution",
+        "1280",
+        "--epochs",
+        "5",
+        "--batch-size",
+        "4",
+        "--grad-accum",
+        "4",
+        "--lr",
+        "1e-4",
+        "--lr-encoder",
+        "1.5e-4",
+        "--class-weights",
+        "0.5",
+        "--flip-swap",
+        "--seed",
+        "1",
+    ]
 
 
 def test_new_runs_never_overwrite_published_ones():

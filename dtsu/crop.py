@@ -5,9 +5,11 @@ a window of the frame with the frame's aspect ratio (``ZOOM`` x smaller on each 
 training) where small lights usually are, runs R on it, maps its boxes back to the frame and merges them with the
 full-frame pass. The window is chosen once per camera from the labelled lights of a tune split (``choose_window``).
 """
+
 import numpy as np
 import torch
-from torchvision.ops import box_convert
+
+from .boxes import to_xyxy
 
 ZOOM = 2.0
 SMALL_PX = 20  # lamp height below which a light counts as small (as the "under 20 px" pictogram metric)
@@ -27,7 +29,10 @@ def choose_window(boxes, size, zoom=ZOOM, small_px=SMALL_PX, step=0.01):
             inside = ((b[:, 0] >= x0) & (b[:, 2] <= x0 + side) & (b[:, 1] >= y0) & (b[:, 3] <= y0 + side)).sum()
             key = (int(inside), -abs(x0 + side / 2 - 0.5) - abs(y0 + side / 2 - 0.5))
             if best is None or key > best[0]:
-                best = (key, (round(float(x0), 4), round(float(y0), 4), round(float(x0 + side), 4), round(float(y0 + side), 4)))
+                best = (
+                    key,
+                    (round(float(x0), 4), round(float(y0), 4), round(float(x0 + side), 4), round(float(y0 + side), 4)),
+                )
     (inside, _), window = best
     return window, inside / max(len(b), 1), len(b)
 
@@ -51,11 +56,16 @@ def inside_window(d, window, edge=EDGE):
 
 def _centers_inside(a, b):
     """[len(a), len(b)]: each box's center lies inside the other box (normalized cxcywh)."""
-    xa, xb = box_convert(a, "cxcywh", "xyxy"), box_convert(b, "cxcywh", "xyxy")
+    xa, xb = to_xyxy(a), to_xyxy(b)
 
     def inside(c, box):
-        return ((c[:, None, 0] >= box[None, :, 0]) & (c[:, None, 0] <= box[None, :, 2]) &
-                (c[:, None, 1] >= box[None, :, 1]) & (c[:, None, 1] <= box[None, :, 3]))
+        return (
+            (c[:, None, 0] >= box[None, :, 0])
+            & (c[:, None, 0] <= box[None, :, 2])
+            & (c[:, None, 1] >= box[None, :, 1])
+            & (c[:, None, 1] <= box[None, :, 3])
+        )
+
     return inside(a, xb) & inside(b, xa).T
 
 

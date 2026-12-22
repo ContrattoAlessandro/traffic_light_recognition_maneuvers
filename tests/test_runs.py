@@ -1,4 +1,5 @@
 """The multi-run comparison of the publication protocol: run averaging, spread, pairing and claims."""
+
 import numpy as np
 import pytest
 
@@ -22,7 +23,7 @@ def model(flip):
 
 def test_one_run_is_the_single_run_comparison():
     a, b = model(0.1), model(0.2)
-    out = compare_runs([{"c": a}], [{"c": b}], {"c": SEG})["c"]
+    out = compare_runs([{"c": (a, SEG)}], [{"c": (b, SEG)}])["c"]
     assert out["paired"] == paired_frames(a[:3], b[:3], SEG)
     assert out["a_metrics"] == a[3] and out["b_runs"]["tss"] == {"runs": [b[3]["tss"]], "mean": b[3]["tss"], "std": 0.0}
 
@@ -38,9 +39,11 @@ def test_averaged_model_is_the_mean_of_the_runs():
 
 def test_paired_difference_is_the_mean_of_the_run_differences():
     a_runs, b_runs = [model(f) for f in (0.05, 0.1, 0.15)], [model(f) for f in (0.2, 0.25, 0.3)]
-    out = compare_runs([{"c": r} for r in a_runs], [{"c": r} for r in b_runs], {"c": SEG})["c"]["paired"]
-    assert out["d_tss"] == pytest.approx(np.mean([a[3]["tss"] - b[3]["tss"] for a, b in zip(a_runs, b_runs)]))
-    assert out["d_false_go"] == pytest.approx(np.mean([a[3]["false_go"] - b[3]["false_go"] for a, b in zip(a_runs, b_runs)]))
+    out = compare_runs([{"c": (r, SEG)} for r in a_runs], [{"c": (r, SEG)} for r in b_runs])["c"]["paired"]
+    for metric in ("tss", "false_go"):
+        assert out[f"d_{metric}"] == pytest.approx(
+            np.mean([a[3][metric] - b[3][metric] for a, b in zip(a_runs, b_runs, strict=True)])
+        )
     assert out["d_tss_ci95"][0] <= out["d_tss"] <= out["d_tss_ci95"][1]
 
 
@@ -60,6 +63,7 @@ def test_runs_on_different_frames_are_refused():
 def test_claims_follow_the_protocol_bounds():
     def cell(tss_ci, fg_ci):
         return {"paired": {"d_tss_ci95": tss_ci, "d_false_go_ci95": fg_ci}}
+
     cells = {c: cell([-0.005, 0.02], [-0.03, -0.001]) for c in PRIMARY}
     cells[PRIMARY[1]] = cell([0.001, 0.03], [-0.02, 0.01])
     out = claims(cells)

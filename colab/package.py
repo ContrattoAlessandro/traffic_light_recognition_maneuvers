@@ -1,10 +1,12 @@
 """Checks and unpacks the Colab package (colab/pack.py) on the Colab runtime. Standard library only.
 
+Commands:
     python3 package.py files   <package>   # size and SHA-256 of every file but the image shards
     python3 package.py extract <package>   # unpack the image shards into the root, hashing each while it streams
     python3 package.py images  <package>   # every image in place with its size, every file name of the sets resolves
     python3 package.py sync <src> <dst>    # copy finished files of the runs to Drive, once a minute (background)
 """
+
 import hashlib
 import json
 import os
@@ -14,8 +16,13 @@ import sys
 import time
 
 
+def read_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 def manifest(pkg):
-    return json.load(open(os.path.join(pkg, "manifest.json"), encoding="utf-8"))
+    return read_json(os.path.join(pkg, "manifest.json"))
 
 
 def sha256(path):
@@ -67,15 +74,18 @@ def extract(pkg):
 def images(pkg):
     m = manifest(pkg)
     root = m["colab_root"]
-    bad = [rel for rel, size in m["images"].items()
-           if not os.path.exists(os.path.join(root, rel)) or os.path.getsize(os.path.join(root, rel)) != size]
+    bad = [
+        rel
+        for rel, size in m["images"].items()
+        if not os.path.exists(os.path.join(root, rel)) or os.path.getsize(os.path.join(root, rel)) != size
+    ]
     if bad:
         sys.exit(f"{len(bad)} images missing or of another size, e.g. {bad[:3]}")
     known = {f"{root}/{rel}" for rel in m["images"]}
     for dirpath, _, names in os.walk(os.path.join(root, "coco")):
         for f in names:
             if f == "_annotations.coco.json":
-                coco = json.load(open(os.path.join(dirpath, f), encoding="utf-8"))
+                coco = read_json(os.path.join(dirpath, f))
                 missing = [im["file_name"] for im in coco["images"] if im["file_name"] not in known]
                 if missing:
                     sys.exit(f"{dirpath}: {len(missing)} file names outside the package, e.g. {missing[:3]}")

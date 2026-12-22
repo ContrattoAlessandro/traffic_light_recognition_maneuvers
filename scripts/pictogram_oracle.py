@@ -21,39 +21,41 @@ share of wrong N frames, each losing as much as the wrong frames of D do on aver
 Rows: ``primary``; ``without_unclear`` (frames with an unclear light left out); ``circle`` (every light a circle);
 ``ideal`` (every turn-only light an arrow of its own directions). ``without_unclear_as_published`` keeps the
 denominator of the first scoring, which left those frames out of the sum but not out of the frame count, so that each
-of them counted as zero. ``r_rule`` (three maneuvers only) decodes the same lights with R's ``dtsu.rules.us_rule``, which
+of them counted as zero. ``r_rule`` (three maneuvers only) decodes the same lights with R's ``dtsu.rules.us_rule``: it
 orders a straight arrow before a circle and breaks ties between lights of equal score differently; ``tie_range`` is the
 TSS range over all ways of breaking those ties.
 
     python scripts/pictogram_oracle.py
 """
+
 import argparse
 import collections
 import itertools
-import json
 import os
 import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from dtsu import DIRECTIONS, color_to_pass  # noqa: E402
-from dtsu.jsonio import read_jsonl  # noqa: E402
-from dtsu.moves import assign_scored  # noqa: E402
-from dtsu.paths import ANNOTATIONS, LABELS  # noqa: E402
-from dtsu.rules import ARROW_MOVES, us_rule  # noqa: E402
+from dtsu import DIRECTIONS, color_to_pass
+from dtsu.jsonio import read_jsonl, write_json
+from dtsu.moves import assign_scored
+from dtsu.paths import ANNOTATIONS, LABELS
+from dtsu.rules import ARROW_MOVES, us_rule
+from dtsu.stats import ci95
 
 MANEUVERS = {"four": (*DIRECTIONS, "uturn"), "three": DIRECTIONS}
 PICTO_MOVES = {"circle": {"generic"}, "arrow_uturn": {"uturn"}, **ARROW_MOVES}
 # four maneuvers, results/pictogram_oracle_v1.json at commit 5cc1982: (TSS, 95% interval)
-PUBLISHED = {("A", "primary"): (0.9666666666666667, 0.9666666666666667, 0.9666666666666667),
-             ("A", "without_unclear_as_published"): (0.9658033033033032, 0.9658033033033032, 0.9658033033033032),
-             ("A", "circle"): (0.9465465465465466, 0.9465465465465466, 0.9465465465465466),
-             ("A", "ideal"): (0.9939939939939939, 0.9939939939939939, 0.9939939939939939),
-             ("B", "primary"): (0.9589338539817773, 0.9380182011811404, 0.9675186368477103),
-             ("B", "without_unclear_as_published"): (0.9573211822832103, 0.935573773785842, 0.9661874334398296),
-             ("B", "circle"): (0.9629392971246007, 0.9629392971246007, 0.9629392971246007),
-             ("B", "ideal"): (1.0, 1.0, 1.0)}
+PUBLISHED = {
+    ("A", "primary"): (0.9666666666666667, 0.9666666666666667, 0.9666666666666667),
+    ("A", "without_unclear_as_published"): (0.9658033033033032, 0.9658033033033032, 0.9658033033033032),
+    ("A", "circle"): (0.9465465465465466, 0.9465465465465466, 0.9465465465465466),
+    ("A", "ideal"): (0.9939939939939939, 0.9939939939939939, 0.9939939939939939),
+    ("B", "primary"): (0.9589338539817773, 0.9380182011811404, 0.9675186368477103),
+    ("B", "without_unclear_as_published"): (0.9573211822832103, 0.935573773785842, 0.9661874334398296),
+    ("B", "circle"): (0.9629392971246007, 0.9629392971246007, 0.9629392971246007),
+    ("B", "ideal"): (1.0, 1.0, 1.0),
+}
 
 
 def decode(dets, rec, maneuvers):
@@ -83,7 +85,11 @@ def topology_dets(rec, scenario):
 
 def pictogram_lights(items):
     """Hand-labelled (pictogram, color) of a frame's lights: non-vehicle signals dropped, unclear as circles."""
-    return [("circle" if it["pictogram"] == "unclear" else it["pictogram"], it["color"]) for it in items if it["pictogram"] != "other"]
+    return [
+        ("circle" if it["pictogram"] == "unclear" else it["pictogram"], it["color"])
+        for it in items
+        if it["pictogram"] != "other"
+    ]
 
 
 def frame_score(pred, gt, maneuvers):
@@ -99,8 +105,10 @@ def tie_scores(lights, gt):
     colors = collections.defaultdict(set)
     for p, c in lights:
         colors[p].add(c)
-    return [frame_score(us_rule([(p, c, 1.0) for p, c in zip(colors, pick)]), gt, DIRECTIONS)
-            for pick in itertools.product(*map(sorted, colors.values()))]
+    return [
+        frame_score(us_rule([(p, c, 1.0) for p, c in zip(colors, pick, strict=True)]), gt, DIRECTIONS)
+        for pick in itertools.product(*map(sorted, colors.values()))
+    ]
 
 
 def estimate(frames, n_total, n_rest, key, rng, draws, left_out_in_total=False):
@@ -115,14 +123,23 @@ def estimate(frames, n_total, n_rest, key, rng, draws, left_out_in_total=False):
     for f in n:
         by_seg[f["segment_id"]].append(f[key][0])
     segs = list(by_seg.values())
-    boots = []
-    for _ in range(draws):
-        boots.append((sums[0] + n_rest * np.mean([s for k in rng.choice(len(segs), len(segs)) for s in segs[k]])) / total)
+    boots = [
+        (sums[0] + n_rest * np.mean([s for k in rng.choice(len(segs), len(segs)) for s in segs[k]])) / total
+        for _ in range(draws)
+    ]
     tss, color, pas, em = (sums + n_rest * np.mean([f[key] for f in n], axis=0)) / total
     wrong_d = [x[0] for x in d if x[3] < 1]
-    out = {"tss": float(tss), "ci95": [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))],
-           "acc_color": float(color), "acc_pass": float(pas), "em": float(em), "frames_D": len(d), "frames_N": len(n),
-           "wrong_D": len(wrong_d), "wrong_N": int(sum(f[key][3] < 1 for f in n))}
+    out = {
+        "tss": float(tss),
+        "ci95": ci95(boots),
+        "acc_color": float(color),
+        "acc_pass": float(pas),
+        "em": float(em),
+        "frames_D": len(d),
+        "frames_N": len(n),
+        "wrong_D": len(wrong_d),
+        "wrong_N": int(sum(f[key][3] < 1 for f in n)),
+    }
     if not out["wrong_N"] and wrong_d:
         upper = 1 - 0.05 ** (1 / len(n))
         out["wrong_N_rate_upper95"] = upper
@@ -133,7 +150,9 @@ def estimate(frames, n_total, n_rest, key, rng, draws, left_out_in_total=False):
 def score(recs, by_frame, maneuvers, rng, draws):
     """One subset over one set of maneuvers. recs, by_frame: (segment, timestamp) -> label record / annotated lights."""
     gt = {k: decode(topology_dets(r, "topology"), r, maneuvers) for k, r in recs.items()}
-    assert all(gt[k][d] == r["color"][d] for k, r in recs.items() for d in DIRECTIONS), "topology moves do not give the labels"
+    assert all(gt[k][d] == r["color"][d] for k, r in recs.items() for d in DIRECTIONS), (
+        "topology moves do not give the labels"
+    )
     wrong = {k for k, r in recs.items() if decode(topology_dets(r, "circle"), r, maneuvers) != gt[k]}
     in_d = {k for k, items in by_frame.items() if items[0]["stratum"] == "D"}
     assert wrong <= in_d, "a frame the all-circle rule gets wrong is outside stratum D"
@@ -156,10 +175,17 @@ def score(recs, by_frame, maneuvers, rng, draws):
         return estimate(frames, len(recs), n_rest, key, rng, draws, **kw)
 
     extra = np.random.default_rng(0)  # the rows added later must not move the random stream of the published ones
-    out = {"frames": len(recs), "frames_in_D": len(in_d), "wrong_with_all_circles": len(wrong),
-           "segments_wrong_with_all_circles": len({k[0] for k in wrong}),
-           "primary": est("primary"), "without_unclear_as_published": est("without_unclear", left_out_in_total=True),
-           "circle": est("circle"), "ideal": est("ideal"), "without_unclear": est("without_unclear", extra)}
+    out = {
+        "frames": len(recs),
+        "frames_in_D": len(in_d),
+        "wrong_with_all_circles": len(wrong),
+        "segments_wrong_with_all_circles": len({k[0] for k in wrong}),
+        "primary": est("primary"),
+        "without_unclear_as_published": est("without_unclear", left_out_in_total=True),
+        "circle": est("circle"),
+        "ideal": est("ideal"),
+        "without_unclear": est("without_unclear", extra),
+    }
     out["gap_closed"] = (out["primary"]["tss"] - out["circle"]["tss"]) / (out["ideal"]["tss"] - out["circle"]["tss"])
     if maneuvers == DIRECTIONS:
         out["r_rule"] = est("r_rule", extra)
@@ -172,15 +198,20 @@ def light_counts(recs, by_frame):
     table = collections.defaultdict(collections.Counter)
     for k, items in by_frame.items():
         for it in items:
-            table["+".join(sorted({m for j in it["box_indices"] for m in recs[k]["boxes"][j]["moves"]}))][it["pictogram"]] += 1
+            table["+".join(sorted({m for j in it["box_indices"] for m in recs[k]["boxes"][j]["moves"]}))][
+                it["pictogram"]
+            ] += 1
     turn = collections.Counter()
     for moves, c in table.items():
         if turn_only(moves.split("+")):
             turn.update(c)
     n = sum(turn.values())
-    return {"lights": sum(sum(c.values()) for c in table.values()), "turn_only_lights": n,
-            "turn_only_share_arrow": sum(v for p, v in turn.items() if p.startswith("arrow")) / n,
-            "pictogram_by_topology_moves": {m: dict(table[m].most_common()) for m in sorted(table)}}
+    return {
+        "lights": sum(sum(c.values()) for c in table.values()),
+        "turn_only_lights": n,
+        "turn_only_share_arrow": sum(v for p, v in turn.items() if p.startswith("arrow")) / n,
+        "pictogram_by_topology_moves": {m: dict(table[m].most_common()) for m in sorted(table)},
+    }
 
 
 def check(report):
@@ -204,28 +235,44 @@ def main():
     items = [it for it in read_jsonl(args.pictograms) if not it["qc_of"]]
     recs, by_frame = {}, {}
     for s in ("A", "B"):
-        recs[s] = {(r["segment_id"], r["timestamp"]): r for r in read_jsonl(os.path.join(args.labels, f"subset_{s}_val.jsonl")) if r["kept"]}
+        recs[s] = {
+            (r["segment_id"], r["timestamp"]): r
+            for r in read_jsonl(os.path.join(args.labels, f"subset_{s}_val.jsonl"))
+            if r["kept"]
+        }
         by_frame[s] = collections.defaultdict(list)
         for it in items:
             if it["subset"] == s:
                 by_frame[s][(it["segment_id"], it["timestamp"])].append(it)
-    report = {"pictograms": "annotations/openlane_val_pictograms.jsonl", "lights": len(items),
-              "label_counts": dict(collections.Counter(it["pictogram"] for it in items).most_common()),
-              "annotated": {s: light_counts(recs[s], by_frame[s]) for s in recs}}
+    report = {
+        "pictograms": "annotations/openlane_val_pictograms.jsonl",
+        "lights": len(items),
+        "label_counts": dict(collections.Counter(it["pictogram"] for it in items).most_common()),
+        "annotated": {s: light_counts(recs[s], by_frame[s]) for s in recs},
+    }
     for name, maneuvers in MANEUVERS.items():
         rng = np.random.default_rng(0)
-        report[name] = {"maneuvers": list(maneuvers), **{s: score(recs[s], by_frame[s], maneuvers, rng, args.draws) for s in recs}}
+        report[name] = {
+            "maneuvers": list(maneuvers),
+            **{s: score(recs[s], by_frame[s], maneuvers, rng, args.draws) for s in recs},
+        }
         for s in recs:
-            print(name, s, " | ".join(f"{k} {v['tss']:.4f} [{v['ci95'][0]:.4f}, {v['ci95'][1]:.4f}]"
-                                      for k, v in report[name][s].items() if isinstance(v, dict)),
-                  f"| gap closed {report[name][s]['gap_closed']:.3f} | ties {report[name][s].get('tie_range')}")
+            print(
+                name,
+                s,
+                " | ".join(
+                    f"{k} {v['tss']:.4f} [{v['ci95'][0]:.4f}, {v['ci95'][1]:.4f}]"
+                    for k, v in report[name][s].items()
+                    if isinstance(v, dict)
+                ),
+                f"| gap closed {report[name][s]['gap_closed']:.3f} | ties {report[name][s].get('tie_range')}",
+            )
     if args.draws == 10000:
         bad = check(report)
         if bad:
             sys.exit("four maneuvers do not reproduce the published values:\n" + "\n".join(bad))
         print("four maneuvers: the published values and intervals are reproduced")
-    with open(args.out, "w") as f:
-        json.dump(report, f, indent=1)
+    write_json(args.out, report)
     print("wrote", args.out)
 
 

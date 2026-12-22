@@ -2,15 +2,20 @@
 datasets/
 data/
 runs/
+*.pth
+*.pt
+*.ckpt
+*.onnx
 
-# environments and caches
+# environments, caches and build output
 .venv/
 __pycache__/
 *.pyc
 .pytest_cache/
-*.pth
-*.pt
-*.ckpt
+.ruff_cache/
+*.egg-info/
+build/
+dist/
 
 # local tooling and documents kept outside the code repository
 .claude/

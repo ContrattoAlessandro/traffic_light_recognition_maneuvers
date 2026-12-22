@@ -1,13 +1,9 @@
 """Per-maneuver metrics: each maneuver is scored on its own column."""
-import os
-import sys
 
 import pytest
+from per_direction import by_direction, label_side, spread
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
-from per_direction import by_direction, label_side, spread  # noqa: E402
-
-from dtsu.evaluation import to_arrays  # noqa: E402
+from dtsu.evaluation import to_arrays
 
 GT = [{"straight": "red", "left": "red", "right": "none"}, {"straight": "green", "left": "red", "right": "none"}]
 PRED = [{"straight": "red", "left": "none", "right": "none"}, {"straight": "red", "left": "red", "right": "red"}]
